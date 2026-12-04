@@ -123,8 +123,10 @@ export function advanceFcvPictureHistory(previous, latest, state, sourceTick) {
     previous.frequencyKhz !== latest.frequencyKhz ||
     previous.projectionKey !== latest.projectionKey ||
     previous.pixels?.length !== latest.pixels.length;
+  const copyBottoms=arr=>Array.isArray(arr)?arr.map(s=>s?{...s}:s):null;
   if (reset) {
     return {...latest, pixels:Uint8Array.from(latest.pixels),
+      ...(Array.isArray(latest.columnBottoms)?{columnBottoms:copyBottoms(latest.columnBottoms)}:{}),
       sourceTick, advanceRemainder:0};
   }
   const speed=speeds[state?.settings?.pictureAdvance ?? "1x"] ?? 1;
@@ -133,6 +135,7 @@ export function advanceFcvPictureHistory(previous, latest, state, sourceTick) {
     // Source time still advances so resuming does not freeze the shared world.
     return {...previous,pictureAdvance:latest.pictureAdvance,
       pixels:Uint8Array.from(previous.pixels),
+      ...(Array.isArray(previous.columnBottoms)?{columnBottoms:copyBottoms(previous.columnBottoms)}:{}),
       syntheticFish:previous.syntheticFish??[],sourceTick,
       advanceRemainder:previous.advanceRemainder??0};
   }
@@ -147,17 +150,30 @@ export function advanceFcvPictureHistory(previous, latest, state, sourceTick) {
   const shift=Math.min(latest.columns,steps);
   const pixels=new Uint8Array(latest.pixels.length);
   let syntheticFish=previous.syntheticFish??[];
+  const hasBottomHistory=Array.isArray(previous.columnBottoms) &&
+    previous.columnBottoms.length===latest.columns &&
+    Array.isArray(latest.columnBottoms) &&
+    latest.columnBottoms.length===latest.columns;
+  let columnBottoms=hasBottomHistory?null:copyBottoms(latest.columnBottoms);
   if (shift === 0) {
     pixels.set(previous.pixels);
+    if(hasBottomHistory)columnBottoms=copyBottoms(previous.columnBottoms);
   } else if(shift===latest.columns){
     syntheticFish=latest.syntheticFish??[];
     pixels.set(latest.pixels);
+    if(hasBottomHistory)columnBottoms=copyBottoms(latest.columnBottoms);
   } else {
     for(let y=0;y<latest.rows;y++){
       const row=y*latest.columns;
       pixels.set(previous.pixels.subarray(row+shift,row+latest.columns),row);
       pixels.set(latest.pixels.subarray(row+latest.columns-shift,row+latest.columns),
         row+latest.columns-shift);
+    }
+    if(hasBottomHistory){
+      columnBottoms=[
+        ...previous.columnBottoms.slice(shift).map(s=>s?{...s}:s),
+        ...latest.columnBottoms.slice(latest.columns-shift).map(s=>s?{...s}:s),
+      ];
     }
     const fraction=shift/latest.columns;
     const previousMarkers=(previous.syntheticFish??[])
@@ -167,7 +183,9 @@ export function advanceFcvPictureHistory(previous, latest, state, sourceTick) {
       .filter(marker=>marker.xFraction>1-fraction);
     syntheticFish=[...previousMarkers,...newestMarkers];
   }
-  return {...latest,pixels,syntheticFish,sourceTick,advanceRemainder:total-steps};
+  return {...latest,pixels,syntheticFish,
+    ...(columnBottoms?{columnBottoms}:{}),
+    sourceTick,advanceRemainder:total-steps};
 }
 
 function overlaysFor(state,frequencyKhz) {

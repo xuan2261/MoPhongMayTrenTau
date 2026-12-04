@@ -878,7 +878,8 @@ export function reduceFcv588(state, event) {
     (event.kind==="press" &&
       ["power","menu","enter","range","mark","func"].includes(event.control)) ||
     (event.kind==="pad" && event.control==="trackpad") ||
-    (event.kind==="push" && event.control==="gain");
+    (event.kind==="push" && event.control==="gain") ||
+    (event.kind==="rotate" && ["gain","mode"].includes(event.control));
   if(state.power==="on" && state.alarms?.audible && physicalKey){
     state={...state,alarms:acknowledgeFcvAlarms(state.alarms)};
   }
@@ -1158,16 +1159,24 @@ export function reduceFcv588(state, event) {
   }
   if (event.kind === "pad" && control === "trackpad") {
     const direction = event.direction;
-    // Manual §1.7: ▲/▼ move VRM outside menus; not active in NAV views.
-    if ((direction === "up" || direction === "down") &&
-        !["NAV1", "NAV2"].includes(state.mode)) {
-      const delta = direction === "down" ? 1 : -1;
-      return {
-        ...state,
-        vrmVisible: true,
-        vrmDepthM: clamp(state.vrmDepthM + delta, 0, 300),
-        notice: "",
-      };
+    // Manual §1.7: ▲/▼ move VRM outside menus; ◀ hides active VRM; not active in NAV views.
+    if (!["NAV1", "NAV2"].includes(state.mode)) {
+      if (direction === "up" || direction === "down") {
+        const delta = direction === "down" ? 1 : -1;
+        return {
+          ...state,
+          vrmVisible: true,
+          vrmDepthM: clamp(state.vrmDepthM + delta, 0, 300),
+          notice: "",
+        };
+      }
+      if (direction === "left" && state.vrmVisible) {
+        return {
+          ...state,
+          vrmVisible: false,
+          notice: "",
+        };
+      }
     }
     return state;
   }

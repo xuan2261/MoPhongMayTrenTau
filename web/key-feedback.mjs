@@ -53,6 +53,12 @@ export function classifyFcvHardwareSound(
   }
   if (input.kind === "tick") {
     if (nextState.power === "on" && alarmPresentation?.audible === true) {
+      const ack = new Set(alarmPresentation.acknowledgedIds ?? []);
+      const unackId = (alarmPresentation.activeIds ?? []).find(id => !ack.has(id));
+      const match = typeof unackId === "string" ? /^ALARM([1-5])$/.exec(unackId) : null;
+      const toneChoice = match ? nextState.settings?.[`alarm${match[1]}Sound`] : "Sound1";
+      if (toneChoice === "Sound2") return "alarm2";
+      if (toneChoice === "Sound3") return "alarm3";
       return "alarm";
     }
     return null;
@@ -68,7 +74,7 @@ export function classifyFcvHardwareSound(
   return null;
 }
 
-const SOUND_PATTERNS = Object.freeze({
+export const SOUND_PATTERNS = Object.freeze({
   "power-on": Object.freeze([
     Object.freeze({freq: 2350, duration: 0.042, delay: 0, peak: 0.036, type: "triangle"}),
     Object.freeze({freq: 3050, duration: 0.065, delay: 0.055, peak: 0.042, type: "sine"}),
@@ -89,6 +95,15 @@ const SOUND_PATTERNS = Object.freeze({
   alarm: Object.freeze([
     Object.freeze({freq: 2820, duration: 0.085, delay: 0, peak: 0.05, type: "square"}),
     Object.freeze({freq: 2820, duration: 0.085, delay: 0.13, peak: 0.05, type: "square"}),
+  ]),
+  alarm2: Object.freeze([
+    Object.freeze({freq: 2600, duration: 0.055, delay: 0, peak: 0.048, type: "square"}),
+    Object.freeze({freq: 2600, duration: 0.055, delay: 0.085, peak: 0.048, type: "square"}),
+    Object.freeze({freq: 2600, duration: 0.055, delay: 0.17, peak: 0.048, type: "square"}),
+  ]),
+  alarm3: Object.freeze([
+    Object.freeze({freq: 2380, duration: 0.11, delay: 0, peak: 0.048, type: "sawtooth"}),
+    Object.freeze({freq: 3060, duration: 0.11, delay: 0.13, peak: 0.048, type: "sawtooth"}),
   ]),
 });
 
