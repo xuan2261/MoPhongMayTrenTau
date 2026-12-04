@@ -6,6 +6,7 @@
 import {replayFcv588Archive} from "../src/devices/fcv588/archive-compat.mjs";
 import {sessionHash} from "../src/core/session.mjs";
 import {TRAINING_SCENARIO,observeSounder} from "../src/core/scenario.mjs";
+import {resolveFcv588ScenarioForEnvelope} from "../src/devices/fcv588/scenarios.mjs";
 import {projectFcvZoom} from "../src/devices/fcv588/echo-projection.mjs";
 
 export const ARCHIVE_ENVELOPE_MAX_BYTES=1024*1024;
@@ -47,12 +48,13 @@ export function resolveValidatedArchivePair(envelopeText,sidecarText){
     throw new RangeError("Replay envelope vượt giới hạn số sự kiện hoặc sai định dạng");
   // P24 validates exact replay v7 schema, sidecar v1 checksum/binding,
   // profile-specific reducer and final session hash before returning.
+  const activeScenario=resolveFcv588ScenarioForEnvelope(envelope?.scenarioId)??TRAINING_SCENARIO;
   const {session,presentationContract}=replayFcv588Archive(
-    TRAINING_SCENARIO,envelope,sidecar);
+    activeScenario,envelope,sidecar);
   let zoomPreview=null;
   if(session.deviceState.settings?.zoomMode==="Bottom Zoom"){
     // Synthetic projection schematic for D15, NEVER an OEM LCD image.
-    const obs=observeSounder(TRAINING_SCENARIO,session.worldState,
+    const obs=observeSounder(activeScenario,session.worldState,
       {columns:32,rows:81});
     const zoom=projectFcvZoom(obs,session.deviceState,{
       frequencyKhz:50,rows:81,displayContract:presentationContract,
@@ -73,7 +75,8 @@ export function resolveValidatedArchivePair(envelopeText,sidecarText){
     zoomPreview,
   });
   const record=Object.freeze({
-    envelopeText,sidecarText,envelope,sidecar,session,presentationContract,summary,
+    envelopeText,sidecarText,envelope,sidecar,session,scenario:activeScenario,
+    presentationContract,summary,
   });
   if(VALIDATED_PAIR_CACHE.length>=2)VALIDATED_PAIR_CACHE.shift();
   VALIDATED_PAIR_CACHE.push(record);

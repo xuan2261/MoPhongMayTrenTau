@@ -56,8 +56,8 @@ jobs:
       - name: Verify generated artifacts exist
         run: |
           test -f "dist/FCV-588-Standalone.html"
-          test -f "dist/electron/FCV-588-Portable-1.1.0-win-x64.exe"
-          test -f "dist/electron/FCV-588-Setup-1.1.0-win-x64.exe"
+          test -f "dist/electron/FCV-588-Portable-1.2.0-win-x64.exe"
+          test -f "dist/electron/FCV-588-Setup-1.2.0-win-x64.exe"
           ls -lh dist/FCV-588-Standalone.html dist/electron/*.exe
 
       - name: Upload Standalone HTML & Windows Installer Artifacts
@@ -67,8 +67,8 @@ jobs:
           if-no-files-found: error
           path: |
             dist/FCV-588-Standalone.html
-            dist/electron/FCV-588-Portable-1.1.0-win-x64.exe
-            dist/electron/FCV-588-Setup-1.1.0-win-x64.exe
+            dist/electron/FCV-588-Portable-1.2.0-win-x64.exe
+            dist/electron/FCV-588-Setup-1.2.0-win-x64.exe
 
       - name: Publish Permanent GitHub Release (on v* tag)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -77,32 +77,37 @@ jobs:
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
           cat <<'NOTES' > dist/RELEASE_NOTES.md
-          ## FURUNO FCV-588 — Phần mềm Mô phỏng Máy Đo Sâu Dò Cá Độc Lập (v1.1.0 — Nâng cấp Độ Chân Thực Sát Máy Thật 95%+)
+          ## FURUNO FCV-588 — Phần mềm Mô phỏng Máy Đo Sâu Dò Cá Độc Lập (v1.2.0 — Bộ Tạo Giả Dữ Liệu Biển & 06 Kịch Bản Thực Tế)
 
           ### 3 Định dạng Tải về & Chạy ngay (100% Offline, Không cần cài Node.js)
-          1. **`FCV-588-Portable-1.1.0-win-x64.exe`** — **1 file `.exe` duy nhất cho Windows (x64)**: Biểu tượng FCV-588 đa độ phân giải (16–256 px), nhấp đúp chạy ngay.
-          2. **`FCV-588-Setup-1.1.0-win-x64.exe`** — **Bộ cài đặt chuẩn Windows NSIS**: Cài đặt hoàn chỉnh, tự tạo lối tắt Desktop & Start Menu (`FURUNO FCV-588 Simulator`).
-          3. **`FCV-588-Standalone.html`** — **1 file `.html` đa nền tảng (~760 KB, khóa cứng CSP offline `connect-src 'none'`)**: Mở trực tiếp trên Windows / macOS / Linux.
+          1. **`FCV-588-Portable-1.2.0-win-x64.exe`** — **1 file `.exe` duy nhất cho Windows (x64)**: Biểu tượng FCV-588 đa độ phân giải (16–256 px), nhấp đúp chạy ngay.
+          2. **`FCV-588-Setup-1.2.0-win-x64.exe`** — **Bộ cài đặt chuẩn Windows NSIS**: Cài đặt hoàn chỉnh, tự tạo lối tắt Desktop & Start Menu (`FURUNO FCV-588 Simulator`).
+          3. **`FCV-588-Standalone.html`** — **1 file `.html` đa nền tảng (~775 KB, khóa cứng CSP offline `connect-src 'none'`)**: Mở trực tiếp trên Windows / macOS / Linux.
 
-          ### Các nâng cấp độ chân thực sát máy thật trong bản v1.1.0
-          - **`ACCU-FISH` chuẩn ảnh thật `zoom2.jpg` & khóa chặt `White Line`:** Hiển thị biểu tượng con cá xanh viền đen + chữ số kích thước màu đỏ viền Halo rõ nét trên cả nền Trắng & Xanh; đồng bộ tuyệt đối đường trắng bám đáy `White Line` theo mọi tốc độ `Pic. Advance` (`4x..1/16`, `Stop`) và `TX Rate`.
-          - **Nâng cấp hiển thị `A-Scope`, `Bottom Discrimination` & `VRM`:** Cột `A-Scope` cân xứng đủ bảng màu không đè thước đo sâu; bảng phân loại đáy cuộn lịch sử địa hình trực quan hỗ trợ `D04 Tieng Viet` (`Bun / Cat / Soi / Da`) không tràn sang cửa sổ bên cạnh; thước `VRM` vẽ đúng khung hồi âm thường trong `LF-ZOOM`/`HF-ZOOM` và cho phép ẩn bằng TrackPad trái.
-          - **Công thái học phần cứng & bảo trì chuẩn máy thật:** Đếm ngược `3... 2... 1` ngay trên LCD khi giữ `POWER/BRILL >3s` (triệt tiêu lỗi khởi động lại ngoài ý muốn), thanh `GAIN / AUTO OFFSET` tạm trên LCD khi xoay núm `GAIN`, làm dịu đèn nền phím theo `BRILL 0–9`, khởi động không treo khi tạm dừng thời gian, 03 kiểu còi báo động phân biệt `Sound1 / Sound2 / Sound3` (tắt còi khi nhấn phím hoặc xoay núm §1.18), và màn hình tự kiểm tra `System > Diagnostics` (`§3.7`).
-          - **Việt hóa triệt để 100% lớp phủ LCD** khi bật `D04 Tieng Viet`.
+          ### Nâng cấp trọng điểm trong bản v1.2.0 (Tạo giả dữ liệu sát thực tế đi biển)
+          - **06 Kịch bản tình huống biển thực tế tích hợp sẵn (D15 > Fixture / Kịch bản):**
+            1. *Mặc định — Bài học chuẩn* (`49.6 m ± 5 m`, bảo toàn 100% tương thích 7 bài học `LEARN-01..07`).
+            2. *Luồng cảng Vũng Tàu — Nước cạn dần (`28 → 7.5 m`)*: Bãi cạn cát/bùn kèm phản xạ đáy bậc 2 (`2× depth`), luyện báo động cạn `ALARM1`.
+            3. *Rạn đá san hô — Đáy gồ ghề mạnh (`65 ↔ 14 m`)*: Đỉnh rạn nhô đột ngột, chuyển vùng địa chất `Cát → Sỏi → Đá`, cá lớn `35–85 cm` cho `Bottom Lock` / `ACCU-FISH`.
+            4. *Ngư trường ven bờ — Vòm cá dày & Tầng nhảy nhiệt*: Vòm cá cong theo góc mở chùm tia 50/200 kHz, cụm cá cơm, cá đáy và lớp tầng nhảy nhiệt `22 m` kèm biến thiên nhiệt độ cho `Temp Graph`.
+            5. *Sườn thềm lục địa biển sâu (`95 → 225 m`)*: Luyện thang đo sâu `150–300 m`, `Shift` thủ công và so sánh khả năng xuyên sâu `LF 50 kHz` vs `HF 200 kHz`.
+            6. *Sóng to gió lớn cấp 5–6 — Nhiễu mặt biển & Xung*: Lớp bọt khí `0–15 m`, sóng nhồi và xung nhiễu thủy âm để luyện `Clutter`, `TVG`, `Interference`, `Auto Cruising`.
+          - **Bảng tùy chỉnh trực tiếp dữ liệu tạo giả (Live Environment Generator):** Điều chỉnh tức thời độ sâu (`5–260 m`), độ gồ ghề đáy (`0–30 m`), mật độ đàn cá (`0–6 đàn`), sóng/nhiễu (`cấp 0–6`), loại địa chất đáy (`Tự động / Bùn / Cát / Sỏi / Đá`), tốc độ tàu (`0–20 kn`), nhiệt độ nước (`15–32 °C`) và nút 1 chạm **"Bật đủ dữ liệu tàu & đầu dò thực tế"**.
+          - **Địa chất đáy động & Archive Replay đa kịch bản:** Dải 16 cột `Bottom Discrimination` vẽ đúng lịch sử địa chất đáy theo từng bước di chuyển của tàu; hỗ trợ xuất/phát lại Archive Replay cho cả 06 kịch bản.
 
           > *Lưu ý an toàn: Phần mềm phục vụ huấn luyện và giảng dạy độc lập, không kết nối đầu dò/GPS thực tế và không dùng để dẫn tàu.*
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               "dist/FCV-588-Standalone.html" \
-              "dist/electron/FCV-588-Portable-1.1.0-win-x64.exe" \
-              "dist/electron/FCV-588-Setup-1.1.0-win-x64.exe" \
+              "dist/electron/FCV-588-Portable-1.2.0-win-x64.exe" \
+              "dist/electron/FCV-588-Setup-1.2.0-win-x64.exe" \
               --clobber
           else
             gh release create "$TAG" \
               "dist/FCV-588-Standalone.html" \
-              "dist/electron/FCV-588-Portable-1.1.0-win-x64.exe" \
-              "dist/electron/FCV-588-Setup-1.1.0-win-x64.exe" \
+              "dist/electron/FCV-588-Portable-1.2.0-win-x64.exe" \
+              "dist/electron/FCV-588-Setup-1.2.0-win-x64.exe" \
               --title "FURUNO FCV-588 Standalone Simulator ($TAG)" \
               --notes-file dist/RELEASE_NOTES.md
           fi

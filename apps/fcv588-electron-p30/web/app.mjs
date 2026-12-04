@@ -1,6 +1,8 @@
-import {TRAINING_SCENARIO, observeSounder, effectiveRangeM,
+import {TRAINING_SCENARIO, observeSounder, effectiveRangeM, bottomClassificationAt,
   projectSyntheticSeabedProvenance,projectSyntheticSounderSourceIdentity} from
   "../src/core/scenario.mjs";
+import {FCV588_SCENARIOS, getFcv588ScenarioById, createCustomFcv588Scenario} from
+  "../src/devices/fcv588/scenarios.mjs";
 import {createSession, dispatch, replay, createReplayEnvelope, reset, sessionHash} from "../src/core/session.mjs";
 import {FCV588_ADAPTER} from "../src/devices/fcv588/adapter.mjs";
 import {DISPLAY_MODES} from "../src/devices/fcv588/model.mjs";
@@ -61,7 +63,7 @@ const adapter = FCV588_ADAPTER;
 const hardwareBuzzer = createFcvHardwareBuzzer();
 let speakerEnabled = true;
 const $ = id => document.getElementById(id);
-const scenario = TRAINING_SCENARIO;
+let scenario = TRAINING_SCENARIO;
 let session = createSession(adapter, scenario);
 let paused = false;
 let cachedTick = -1;
@@ -534,13 +536,31 @@ function drawSourceGradedOverlays(frame, x0, y0, w, h, bottomDepthM) {
           ctx.textAlign="left";
         });
       }else{
-        // Scrolling 16-column historical seabed strip advancing with simTick
+        // Scrolling 16-column historical seabed strip advancing with simTick from real scenario geology
         const stripX=panelX+8,stripY=panelTop+24,stripW=panelW-16,stripH=34;
         const cols=16,colW=stripW/cols;
         const tickOffset=session.worldState?.simTick??0;
+        const typeIndex={Mud:0,Sand:1,Gravel:2,Rock:3};
+        const hasDynamicGeology=typeof bottomClassificationAt==="function" &&
+          typeof scenario==="object" && scenario!==null;
         for(let c=0;c<cols;c++){
-          const phase=(c+tickOffset)%12;
-          const idx=phase<7?3:phase<10?2:phase<11?1:0;
+          let idx;
+          if(hasDynamicGeology && Array.isArray(scenario.dynamicBottomZones)){
+            const sampleTime=tickOffset-(cols-1-c)*4;
+            const clsObj=bottomClassificationAt(scenario,sampleTime)?.classes;
+            let best="Rock",bestW=-1;
+            if(clsObj){
+              for(const k of ["Mud","Sand","Gravel","Rock"]){
+                if(Number.isFinite(clsObj[k]) && clsObj[k]>bestW){bestW=clsObj[k];best=k;}
+              }
+            }
+            idx=typeIndex[best]??3;
+          }else if(hasDynamicGeology && bottom.dominantType && typeIndex[bottom.dominantType]!==undefined){
+            idx=typeIndex[bottom.dominantType];
+          }else{
+            const phase=(c+tickOffset)%12;
+            idx=phase<7?3:phase<10?2:phase<11?1:0;
+          }
           const cx=stripX+c*colW;
           ctx.fillStyle=tones[idx];
           ctx.fillRect(cx,stripY,Math.ceil(colW),stripH);
@@ -1658,11 +1678,177 @@ function render() {
   publishSourceCue(s,session.worldState.simTick);
   publishInstructorSourceMatrix(s,session.worldState.simTick);
   publishOperatorSelection();
+  updateScenarioSummary();
 }
 
 const press = control => send({kind: "press", control});
 const pad = direction => send({kind: "pad", control: "trackpad", direction});
 const rotate = (control, steps) => send({kind: "rotate", control, steps});
+
+// D15 realistic marine scenario & live synthetic data generator (outside OEM face).
+const scenarioSelect = $("fcv-scenario-select");
+function syncScenarioControlsFrom(active) {
+  const depthInput = $("sim-depth-input");
+  const varInput = $("sim-var-input");
+  const fishSel = $("sim-fish-density");
+  const seaSel = $("sim-sea-state");
+  const bottomSel = $("sim-bottom-type");
+  const speedInput = $("sim-speed-input");
+  const tempInput = $("sim-temp-input");
+  if (depthInput) {
+    depthInput.value = String(Math.round(active.bottomDepthM ?? 50));
+    if ($("sim-depth-val")) $("sim-depth-val").textContent = depthInput.value + " m";
+  }
+  if (varInput) {
+    varInput.value = String(Math.round(active.bottomVariationM ?? 5));
+    if ($("sim-var-val")) $("sim-var-val").textContent = varInput.value + " m";
+  }
+  if (fishSel) {
+    const n = active.fish?.length ?? 0;
+    fishSel.value = n === 0 ? "0" : n <= 2 ? "1" : n <= 4 ? "2" : "3";
+  }
+  if (seaSel) {
+    seaSel.value = String(active.acousticProfile?.seaState ?? 0);
+  }
+  if (bottomSel) {
+    bottomSel.value = Array.isArray(active.dynamicBottomZones) ? "Auto" : "Auto";
+  }
+  if (speedInput) {
+    const spd = Number(active.syntheticOwnship?.speedKn ?? 7);
+    speedInput.value = String(spd);
+    if ($("sim-speed-val")) $("sim-speed-val").textContent = spd.toFixed(1) + " kn";
+  }
+  if (tempInput) {
+    const tmp = Number(active.syntheticOwnship?.temperatureC ?? 18);
+    tempInput.value = String(tmp);
+    if ($("sim-temp-val")) $("sim-temp-val").textContent = tmp.toFixed(1) + " °C";
+  }
+  if ($("fcv-scenario-desc")) {
+    $("fcv-scenario-desc").textContent =
+      active.descriptionVi ?? "Kịch bản chuẩn mặc định (49.6 m ± 5 m, 3 đàn cá, tương thích trọn bộ 07 bài học chấm điểm LEARN-01..07).";
+  }
+}
+function updateScenarioSummary() {
+  const summaryEl = $("sim-env-summary");
+  if (!summaryEl) return;
+  const curDepth = session.worldState?.bottomDepthM ?? scenario.bottomDepthM;
+  const obsClass = bottomClassificationAt(scenario, session.worldState?.simTick ?? 0)?.classes;
+  let domType = "Rock";
+  if (obsClass) {
+    let best = -1;
+    for (const k of ["Mud", "Sand", "Gravel", "Rock"]) {
+      if (Number.isFinite(obsClass[k]) && obsClass[k] > best) { best = obsClass[k]; domType = k; }
+    }
+  }
+  const typeVi = {Mud: "Bùn", Sand: "Cát", Gravel: "Sỏi", Rock: "Đá"}[domType] ?? domType;
+  const spd = session.deviceState.navigationObservation?.speedKn ?? scenario.syntheticOwnship?.speedKn ?? 7;
+  const tmp = session.deviceState.navigationObservation?.temperatureC ?? scenario.syntheticOwnship?.temperatureC ?? 18;
+  const sea = scenario.acousticProfile?.seaState ?? 0;
+  summaryEl.textContent =
+    "Đang tạo giả: " + scenario.label +
+    " · Đáy " + curDepth.toFixed(1) + " m (" + typeVi + ")" +
+    " · " + (scenario.fish?.length ?? 0) + " đàn cá" +
+    " · Sóng cấp " + sea +
+    " · Tàu " + Number(spd).toFixed(1) + " kn · Nước " + Number(tmp).toFixed(1) + " °C.";
+}
+function applyActiveScenario(nextScenario, {enableRealisticBundle = false, powerOnIfOff = false} = {}) {
+  for (const binding of holdBindings) binding.cancel();
+  const prevState = session.deviceState;
+  const wasPowered = prevState.power !== "off" || powerOnIfOff;
+  const retainedSettings = {...prevState.settings};
+  if (enableRealisticBundle) {
+    if (!retainedSettings.transducer || retainedSettings.transducer === "GENERIC_600W") {
+      retainedSettings.transducer = "525STID-PWD";
+    }
+    if (!retainedSettings.draft || retainedSettings.draft === "0") {
+      retainedSettings.draft = "1";
+    }
+  }
+  const prevNav = prevState.trainingFixture.navigation;
+  const prevMount = prevState.trainingFixture.virtualMounting;
+  scenario = nextScenario;
+  let next = reset(adapter, scenario);
+  next = dispatch(next, adapter, {kind: "restore-settings", settings: retainedSettings}, scenario);
+  if (wasPowered) {
+    next = dispatch(next, adapter, {kind: "down", control: "power"}, scenario);
+    next = dispatch(next, adapter, {kind: "up", control: "power", durationMs: 120}, scenario);
+    next = dispatch(next, adapter, {kind: "tick", steps: 4}, scenario);
+  }
+  const wantNav = enableRealisticBundle || prevNav;
+  const wantMount = enableRealisticBundle || prevMount;
+  if (wantNav) {
+    next = dispatch(next, adapter, {kind: "training-fixture", fixture: "navigation", enabled: true}, scenario);
+  }
+  if (wantMount) {
+    next = dispatch(next, adapter, {kind: "training-fixture", fixture: "virtualMounting", enabled: true}, scenario);
+  }
+  if (wasPowered) {
+    next = dispatch(next, adapter, {kind: "tick", steps: 1}, scenario);
+  }
+  session = next;
+  lessonAttempt = null;
+  cachedTick = -1;
+  frozenFrames.clear();
+  drawChannel._paneCache?.clear();
+  syncScenarioControlsFrom(scenario);
+  updateScenarioSummary();
+  render();
+  $("validation-status").textContent =
+    "Đã nạp dữ liệu tạo giả: " + scenario.label + " (SYNTHETIC · sẵn sàng huấn luyện).";
+}
+if (scenarioSelect) {
+  for (const item of FCV588_SCENARIOS) {
+    const opt = document.createElement("option");
+    opt.value = item.id;
+    opt.textContent = item.label;
+    scenarioSelect.appendChild(opt);
+  }
+  scenarioSelect.value = scenario.id;
+  syncScenarioControlsFrom(scenario);
+  updateScenarioSummary();
+  scenarioSelect.addEventListener("change", () => {
+    const chosen = getFcv588ScenarioById(scenarioSelect.value);
+    applyActiveScenario(chosen, {enableRealisticBundle: Boolean(chosen.autoEnableRealisticFixtures)});
+  });
+}
+for (const [inputId, valId, suffix, decimals] of [
+  ["sim-depth-input", "sim-depth-val", " m", 0],
+  ["sim-var-input", "sim-var-val", " m", 0],
+  ["sim-speed-input", "sim-speed-val", " kn", 1],
+  ["sim-temp-input", "sim-temp-val", " °C", 1],
+]) {
+  $(inputId)?.addEventListener("input", () => {
+    const el = $(valId);
+    if (el) el.textContent = Number($(inputId).value).toFixed(decimals) + suffix;
+  });
+}
+$("btn-apply-realistic-bundle")?.addEventListener("click", () => {
+  const target = scenario.id === TRAINING_SCENARIO.id
+    ? getFcv588ScenarioById("fcv588-coastal-fishing-grounds")
+    : scenario;
+  if (scenarioSelect && FCV588_SCENARIOS.some(s => s.id === target.id)) {
+    scenarioSelect.value = target.id;
+  }
+  applyActiveScenario(target, {enableRealisticBundle: true, powerOnIfOff: true});
+});
+$("btn-apply-custom-scenario")?.addEventListener("click", () => {
+  const base = scenarioSelect ? getFcv588ScenarioById(scenarioSelect.value) : scenario;
+  const custom = createCustomFcv588Scenario(base, {
+    bottomDepthM: Number($("sim-depth-input")?.value ?? base.bottomDepthM),
+    bottomVariationM: Number($("sim-var-input")?.value ?? base.bottomVariationM),
+    fishDensity: Number($("sim-fish-density")?.value ?? 2),
+    seaState: Number($("sim-sea-state")?.value ?? 0),
+    bottomType: $("sim-bottom-type")?.value ?? "Auto",
+    speedKn: Number($("sim-speed-input")?.value ?? 7),
+    temperatureC: Number($("sim-temp-input")?.value ?? 27),
+  });
+  applyActiveScenario(custom, {enableRealisticBundle: true, powerOnIfOff: session.deviceState.power === "off"});
+});
+$("btn-reset-default-scenario")?.addEventListener("click", () => {
+  if (scenarioSelect) scenarioSelect.value = TRAINING_SCENARIO.id;
+  applyActiveScenario(TRAINING_SCENARIO, {enableRealisticBundle: false});
+});
+
 // D15 fixtures are separate from FCV hardware and are never stored as
 // persistent device settings. They remain deterministic session events.
 $("btn-nav-fixture").addEventListener("click",()=>send({

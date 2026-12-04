@@ -715,6 +715,23 @@ kbd { background: #1c3443; border: 1px solid #4d7082; box-shadow: inset 0 -1px 0
 .archive-timeline-controls { display:grid; grid-template-columns:auto minmax(70px,1fr) auto;
   gap:6px; align-items:center; }
 .archive-timeline-controls label { grid-column:1/-1; font-size:11px; }
+/* D15 realistic marine scenario & live environment generator (outside OEM face). */
+.scenario-generator-panel { display:grid; gap:8px; margin-bottom:14px; padding:10px;
+  border:1px solid #355868; border-radius:9px; background:#0b1f2c; min-width:0; }
+.scenario-generator-panel label { font-size:12px; color:#d2ebf2; }
+.scenario-generator-panel select { width:100%; min-height:40px; padding:7px 8px;
+  border:1px solid #456d82; border-radius:7px; background:#091722; color:#eef7fb; font-size:12px; }
+.sim-env-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; min-width:0; }
+.sim-env-field { display:grid; gap:4px; min-width:0; }
+.sim-env-field-wide { grid-column:1 / -1; }
+.sim-env-field input[type="range"] { width:100%; accent-color:#3ea4f2; min-height:28px; }
+.sim-env-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#sim-env-summary { margin:2px 0 0; padding:6px 8px; border-radius:6px;
+  background:#071520; border:1px solid #264354; color:#bce4f5; font-size:11.5px; line-height:1.45; }
+@media (max-width: 700px) {
+  .sim-env-grid, .sim-env-actions { grid-template-columns:1fr; }
+  .scenario-generator-panel select { min-height:44px; }
+}
 .archive-timeline-controls input[type=range] {width:100%; min-width:44px; min-height:44px; height:44px; margin:0; cursor:pointer; }
 .archive-timeline-controls button {font-size:11px; padding:5px 7px; min-height:36px;}
 .archive-timeline-panel canvas {display:block; max-width:100%; width:100%; height:auto;

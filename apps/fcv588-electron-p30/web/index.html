@@ -251,6 +251,66 @@
             </section>
           </div>
           <section class="lesson-panel" aria-label="Nguồn dữ liệu ảo chỉ dành cho giảng viên">
+            <h3>Kịch bản &amp; Tạo giả dữ liệu biển thực tế</h3>
+            <p class="hint">Chọn tình huống biển thực tế hoặc tùy chỉnh trực tiếp độ sâu, địa hình đáy, đàn cá, sóng gió, tốc độ và nhiệt độ nước. Dữ liệu hoàn toàn mô phỏng (SYNTHETIC), không kết nối đầu dò hay GPS tàu thật.</p>
+            <div id="scenario-generator-panel" class="scenario-generator-panel">
+              <label for="fcv-scenario-select">Tình huống biển huấn luyện</label>
+              <select id="fcv-scenario-select" aria-describedby="fcv-scenario-desc"></select>
+              <p id="fcv-scenario-desc" class="hint"></p>
+              <button id="btn-apply-realistic-bundle" type="button" class="accent-action">Bật đủ dữ liệu tàu &amp; đầu dò thực tế</button>
+              <div class="sim-env-grid">
+                <div class="sim-env-field">
+                  <label for="sim-depth-input">Độ sâu đáy: <strong id="sim-depth-val">50 m</strong></label>
+                  <input id="sim-depth-input" type="range" min="5" max="260" step="1" value="50">
+                </div>
+                <div class="sim-env-field">
+                  <label for="sim-var-input">Độ gồ ghề đáy: <strong id="sim-var-val">5 m</strong></label>
+                  <input id="sim-var-input" type="range" min="0" max="30" step="1" value="5">
+                </div>
+                <div class="sim-env-field">
+                  <label for="sim-fish-density">Mật độ đàn cá</label>
+                  <select id="sim-fish-density">
+                    <option value="0">0 — Không có cá</option>
+                    <option value="1">1 — Thưa (2 đàn)</option>
+                    <option value="2" selected>2 — Trung bình (4 đàn)</option>
+                    <option value="3">3 — Dày đặc (6 đàn)</option>
+                  </select>
+                </div>
+                <div class="sim-env-field">
+                  <label for="sim-sea-state">Sóng &amp; Nhiễu mặt biển</label>
+                  <select id="sim-sea-state">
+                    <option value="0" selected>0 — Biển êm (không nhiễu)</option>
+                    <option value="1">1 — Sóng nhẹ cấp 2</option>
+                    <option value="2">2 — Sóng vừa cấp 3–4</option>
+                    <option value="3">3 — Sóng lớn cấp 5</option>
+                    <option value="4">4 — Sóng to cấp 6 + Xung</option>
+                  </select>
+                </div>
+                <div class="sim-env-field">
+                  <label for="sim-bottom-type">Loại địa chất đáy</label>
+                  <select id="sim-bottom-type">
+                    <option value="Auto" selected>Tự động theo hành trình</option>
+                    <option value="Mud">Bùn (Mud)</option>
+                    <option value="Sand">Cát (Sand)</option>
+                    <option value="Gravel">Sỏi (Gravel)</option>
+                    <option value="Rock">Đá / San hô (Rock)</option>
+                  </select>
+                </div>
+                <div class="sim-env-field">
+                  <label for="sim-speed-input">Tốc độ tàu: <strong id="sim-speed-val">7.0 kn</strong></label>
+                  <input id="sim-speed-input" type="range" min="0" max="20" step="0.5" value="7">
+                </div>
+                <div class="sim-env-field sim-env-field-wide">
+                  <label for="sim-temp-input">Nhiệt độ nước biển: <strong id="sim-temp-val">18.0 °C</strong></label>
+                  <input id="sim-temp-input" type="range" min="15" max="32" step="0.5" value="18">
+                </div>
+              </div>
+              <div class="sim-env-actions">
+                <button id="btn-apply-custom-scenario" type="button" class="primary">Áp dụng dữ liệu tạo giả</button>
+                <button id="btn-reset-default-scenario" type="button">Về kịch bản mặc định</button>
+              </div>
+              <p id="sim-env-summary" class="hint" role="status" aria-live="polite"></p>
+            </div>
             <h3>Fixture dữ liệu — INSTRUCTOR ONLY</h3>
             <p class="hint">Các nút này là công cụ D15 của lớp học, không phải menu FCV-588 và không kết nối GPS, đầu dò hay thiết bị thật.</p>
             <button id="btn-nav-fixture" type="button" aria-pressed="false">Vị trí tổng hợp: TẮT</button>
