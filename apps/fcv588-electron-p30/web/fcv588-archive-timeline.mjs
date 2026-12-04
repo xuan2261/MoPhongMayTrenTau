@@ -19,7 +19,7 @@ import {projectFcv588ArchiveBZSession} from "./fcv588-archive-bz-viewer.mjs";
 const LIMIT=2000;
 const CHECKPOINT_INTERVAL=32;
 
-function buildPeriodicCheckpoints(initial,adapter,session,expectedFinalHash){
+function buildPeriodicCheckpoints(initial,adapter,session,expectedFinalHash,activeScenario){
   const checkpoints=new Map([[0,{
     worldState:initial.worldState,sensorState:initial.sensorState,
     deviceState:initial.deviceState,heldControls:initial.heldControls,
@@ -31,12 +31,12 @@ function buildPeriodicCheckpoints(initial,adapter,session,expectedFinalHash){
   for(let i=0;i<session.events.length;i++){
     const ev=session.events[i];
     if(ev.kind==="tick"){
-      worldState=advanceWorld(TRAINING_SCENARIO,worldState,ev.steps??1);
+      worldState=advanceWorld(activeScenario,worldState,ev.steps??1);
       sensorState={lastWorldTick:worldState.simTick,modelVersion:SENSOR_MODEL_VERSION};
-      const sensorObservation=observeTrainingStatus(TRAINING_SCENARIO,worldState);
+      const sensorObservation=observeTrainingStatus(activeScenario,worldState);
       deviceState=adapter.reduce(deviceState,{...ev,sensorObservation});
     }else{
-      const sensorObservation=observeTrainingStatus(TRAINING_SCENARIO,worldState);
+      const sensorObservation=observeTrainingStatus(activeScenario,worldState);
       if(ev.kind==="ui-tick"){
       deviceState=adapter.reduce(deviceState,{...ev,sensorObservation});
     }else if(ev.kind==="down"){
@@ -80,13 +80,14 @@ function buildPeriodicCheckpoints(initial,adapter,session,expectedFinalHash){
 export function createFcv588ArchiveTimeline(envelopeText,sidecarText){
   const validated=resolveValidatedArchivePair(envelopeText,sidecarText);
   const {envelope,session,presentationContract,summary}=validated;
+  const activeScenario=validated.scenario??TRAINING_SCENARIO;
   if(envelope.events.length>LIMIT ||
      summary.presentationContract!==presentationContract)
     throw new Error("P27 full archive replay identity drift");
   const adapter=getFcvReplayAdapter(envelope.profileRevision);
   const total=envelope.events.length;
-  const initial=createSession(adapter,TRAINING_SCENARIO);
-  const checkpoints=buildPeriodicCheckpoints(initial,adapter,session,summary.sessionHash);
+  const initial=createSession(adapter,activeScenario);
+  const checkpoints=buildPeriodicCheckpoints(initial,adapter,session,summary.sessionHash,activeScenario);
   const prefixHashes=new Map([[total,summary.sessionHash]]);
   // All objects stay private inside this closure. Original v7 envelope and
   // its authoritative finalSessionHash are never re-authored or re-labeled.
@@ -110,7 +111,7 @@ export function createFcv588ArchiveTimeline(envelopeText,sidecarText){
         if(seq!==i+1 || tick!==prefix.worldState.simTick ||
            schemaVersion!==session.meta.schemaVersion)
           throw new Error("P27 prefix source event order/schema drift");
-        prefix=dispatch(prefix,adapter,payload,TRAINING_SCENARIO);
+        prefix=dispatch(prefix,adapter,payload,activeScenario);
         const recorded=prefix.events[i];
         if(fingerprint(recorded)!==fingerprint(event))
           throw new Error("P27 prefix event reserialization drift");

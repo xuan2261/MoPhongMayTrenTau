@@ -31,11 +31,55 @@ export const TRAINING_SCENARIO = Object.freeze({
   ]),
 });
 
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
 export function bottomDepthAt(scenario, step) {
   if (!Number.isFinite(step)) throw new TypeError("step must be finite");
-  return scenario.bottomDepthM +
-    scenario.bottomVariationM * Math.sin(step * 0.075) +
-    scenario.bottomVariationM * 0.24 * Math.sin(step * 0.21);
+  const profile = scenario?.terrainProfile;
+  if (!profile) {
+    return scenario.bottomDepthM +
+      scenario.bottomVariationM * Math.sin(step * 0.075) +
+      scenario.bottomVariationM * 0.24 * Math.sin(step * 0.21);
+  }
+  const cycleSec = Number.isFinite(profile.cycleSec) && profile.cycleSec > 0 ? profile.cycleSec : 180;
+  const phase = ((step % cycleSec) + cycleSec) % cycleSec;
+  let depth = scenario.bottomDepthM +
+    scenario.bottomVariationM * Math.sin(step * (profile.waveFreq ?? 0.065)) +
+    scenario.bottomVariationM * 0.26 * Math.sin(step * 0.19);
+  if (Number.isFinite(profile.slopeDeltaM) && profile.slopeDeltaM !== 0) {
+    // Smooth periodic ramp (0 -> 1 -> 0 across cycleSec) for shoaling or continental drop-off
+    const u = phase / cycleSec;
+    const ramp = u < 0.72 ? (u / 0.72) : Math.max(0, 1 - (u - 0.72) / 0.28);
+    depth += profile.slopeDeltaM * ramp;
+  }
+  if (Array.isArray(profile.features)) {
+    for (const feat of profile.features) {
+      const dist = phase - feat.centerSec;
+      const w = Math.max(2, feat.widthSec ?? 12);
+      depth += feat.deltaM * Math.exp(-0.5 * (dist / w) * (dist / w));
+    }
+  }
+  if (Number.isFinite(profile.heaveM) && profile.heaveM > 0) {
+    depth += profile.heaveM * Math.sin(step * 0.85);
+  }
+  return clamp(depth, 3.0, 295.0);
+}
+
+export function bottomClassificationAt(scenario, step = 0) {
+  const zones = scenario?.dynamicBottomZones;
+  if (!Array.isArray(zones) || zones.length === 0) {
+    return scenario?.bottomClassification ?? null;
+  }
+  const cycleSec = Number.isFinite(scenario?.terrainProfile?.cycleSec) && scenario.terrainProfile.cycleSec > 0
+    ? scenario.terrainProfile.cycleSec
+    : 180;
+  const phase = ((step % cycleSec) + cycleSec) % cycleSec;
+  const u = phase / cycleSec;
+  let active = zones[0];
+  for (const zone of zones) {
+    if (u >= (zone.startFrac ?? 0)) active = zone;
+  }
+  return active?.classification ?? scenario?.bottomClassification ?? null;
 }
 
 export function noise01(seed, x, y) {
@@ -46,7 +90,6 @@ export function noise01(seed, x, y) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
-const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 export const FISHFINDER_NOISE_STREAM = "sensor:fcv588:sonar-v1";
 
 export function streamSeed(seed, name) {
@@ -60,20 +103,105 @@ export function streamSeed(seed, name) {
 export function rawEchoLevel(scenario, {time, depthM, frequencyKhz, noiseSeed}) {
   const bottom = bottomDepthAt(scenario, time);
   const offset = depthM - bottom;
-  // Test/training scenarios may explicitly author no seabed return while still
-  // carrying fish targets. The default scenario omits this switch and keeps the
-  // historical bottom signal unchanged.
-  let strength = scenario.syntheticBottomReturnPresent===false
-    ?0:offset >= 0 && offset < 2.3 ? 0.85 - offset * 0.17 : 0;
-  const spread = frequencyKhz === 50 ? 5.2 : 2.6;
-  const fishTime = time >= 60 ? (time % 60) : time;
-  for (const fish of scenario.fish) {
-    const dx = (fishTime - fish.time) / spread;
-    const dy = (depthM - fish.depthM) / 2.3;
-    strength += fish.strength * Math.exp(-0.5 * (dx * dx + dy * dy));
+  const acoustic = scenario.acousticProfile ?? null;
+  const effectiveSeed = noiseSeed ?? streamSeed(scenario.seed, FISHFINDER_NOISE_STREAM);
+  if (!acoustic) {
+    // Legacy TRAINING_SCENARIO fast path — preserves exact historical echo bytes.
+    let strength = scenario.syntheticBottomReturnPresent===false
+      ?0:offset >= 0 && offset < 2.3 ? 0.85 - offset * 0.17 : 0;
+    const spread = frequencyKhz === 50 ? 5.2 : 2.6;
+    const fishTime = time >= 60 ? (time % 60) : time;
+    for (const fish of scenario.fish) {
+      const dx = (fishTime - fish.time) / spread;
+      const dy = (depthM - fish.depthM) / 2.3;
+      strength += fish.strength * Math.exp(-0.5 * (dx * dx + dy * dy));
+    }
+    const randomLike = noise01(effectiveSeed, Math.round(time * 4), Math.round(depthM * 5));
+    strength += randomLike > 0.975 ? 0.20 : randomLike * 0.014;
+    return clamp(strength, 0, 1);
   }
-  const randomLike = noise01(noiseSeed ?? streamSeed(scenario.seed, FISHFINDER_NOISE_STREAM), Math.round(time * 4), Math.round(depthM * 5));
-  strength += randomLike > 0.975 ? 0.20 : randomLike * 0.014;
+
+  // Enhanced realistic acoustic echo model (opt-in per scenario)
+  const bottomClass = dominantBottomType(bottomClassificationAt(scenario, time));
+  const tailThickness = bottomClass === "Rock" ? 4.4
+    : bottomClass === "Gravel" ? 3.5
+    : bottomClass === "Sand" ? 2.8
+    : 2.3;
+  const bottomPeak = bottomClass === "Rock" ? 0.96
+    : bottomClass === "Gravel" ? 0.89
+    : bottomClass === "Sand" ? 0.82
+    : 0.68;
+  // HF 200 kHz attenuates faster in deep water (>120m) than LF 50 kHz
+  const depthAtten = frequencyKhz === 200
+    ? clamp(1 - Math.max(0, depthM - 105) / 260, 0.42, 1)
+    : clamp(1 - Math.max(0, depthM - 220) / 420, 0.72, 1);
+  let strength = 0;
+  if (scenario.syntheticBottomReturnPresent !== false) {
+    if (offset >= 0 && offset < tailThickness) {
+      const decay = 1 - (offset / tailThickness) * 0.68;
+      strength = bottomPeak * decay * depthAtten;
+    }
+    // Authentic 2nd-bottom multiple echo in shallow/hard-seabed waters
+    const secondEchoGain = acoustic.secondEchoGain ?? 0;
+    if (secondEchoGain > 0 && bottom < 55) {
+      const off2 = depthM - bottom * 2;
+      if (off2 >= 0 && off2 < tailThickness * 1.15) {
+        const decay2 = 1 - (off2 / (tailThickness * 1.15)) * 0.75;
+        strength = Math.max(strength, bottomPeak * secondEchoGain * decay2 * depthAtten);
+      }
+    }
+  }
+
+  // Fish arches (curved banana return wider at 50 kHz) and baitball clusters
+  const cycleSec = Number.isFinite(scenario.fishCycleSec) && scenario.fishCycleSec > 0 ? scenario.fishCycleSec : 60;
+  const fishTime = ((time % cycleSec) + cycleSec) % cycleSec;
+  const baseSpread = frequencyKhz === 50 ? 4.8 : 2.3;
+  for (const fish of scenario.fish) {
+    const spread = (fish.radiusTime ?? 1) * baseSpread;
+    const rawDt = fishTime - fish.time;
+    const dt = rawDt > cycleSec / 2 ? rawDt - cycleSec : rawDt < -cycleSec / 2 ? rawDt + cycleSec : rawDt;
+    const dx = dt / spread;
+    if (Math.abs(dx) > 3.2) continue;
+    const archCurvature = fish.arch ? (frequencyKhz === 50 ? 1.55 : 0.75) : 0;
+    const targetDepth = fish.bottomRelative ? Math.max(4, bottom - (fish.heightAboveBottomM ?? 3.5)) : fish.depthM;
+    const effectiveDepth = targetDepth + archCurvature * dx * dx;
+    const dy = (depthM - effectiveDepth) / (fish.radiusDepth ?? 1.9);
+    const fishEcho = fish.strength * Math.exp(-0.5 * (dx * dx + dy * dy)) * depthAtten;
+    strength += fishEcho;
+  }
+
+  // Optional thermocline weak scattering band (15–35 m)
+  if (Number.isFinite(acoustic.thermoclineDepthM) && (acoustic.thermoclineStrength ?? 0) > 0) {
+    const thermoY = acoustic.thermoclineDepthM + 1.1 * Math.sin(time * 0.11);
+    const dThermo = Math.abs(depthM - thermoY);
+    if (dThermo < 2.4) {
+      const speckle = noise01(effectiveSeed ^ 0x51a7, Math.round(time * 3), Math.round(depthM * 4));
+      strength += acoustic.thermoclineStrength * (1 - dThermo / 2.4) * (0.45 + 0.55 * speckle);
+    }
+  }
+
+  // Sea-state surface aeration & wave clutter (0..4)
+  const seaState = clamp(Number(acoustic.seaState ?? 0), 0, 4);
+  if (seaState > 0) {
+    const clutterDepth = 2.5 + seaState * 3.1;
+    if (depthM < clutterDepth) {
+      const surfNoise = noise01(effectiveSeed ^ 0x9e37, Math.round(time * 4), Math.round(depthM * 5));
+      const fade = 1 - depthM / clutterDepth;
+      strength += fade * (0.10 + seaState * 0.11) * (surfNoise > 0.35 ? surfNoise : 0.15);
+    }
+  }
+
+  // Background ambient speckle + optional adjacent-vessel interference pulses
+  const randomLike = noise01(effectiveSeed, Math.round(time * 4), Math.round(depthM * 5));
+  const noiseBoost = seaState * 0.015;
+  strength += randomLike > (0.975 - seaState * 0.008) ? (0.18 + seaState * 0.04) : randomLike * (0.014 + noiseBoost);
+  const irLevel = clamp(Number(acoustic.interferenceLevel ?? 0), 0, 1);
+  if (irLevel > 0) {
+    const irPulse = noise01(effectiveSeed ^ 0x3c6e, Math.round(time * 2), Math.round(depthM * 1.5));
+    if (irPulse > 0.992 - irLevel * 0.014) {
+      strength += 0.35 + irLevel * 0.35;
+    }
+  }
   return clamp(strength, 0, 1);
 }
 
@@ -176,6 +304,22 @@ function dominantBottomType(classification) {
 /** Cheap typed world observation for offline alarms and navigation only. */
 export function observeTrainingStatus(scenario, worldState) {
   const source = scenario.syntheticOwnship ?? null;
+  const dyn = scenario.dynamicOwnship ?? null;
+  const liveSpeedKn = source
+    ? (dyn
+      ? Math.max(0, Number((source.speedKn + (dyn.speedDriftKn ?? 0) * Math.sin(worldState.simTick * 0.045)).toFixed(2)))
+      : source.speedKn)
+    : null;
+  const liveCourseDeg = source
+    ? (dyn
+      ? ((((source.courseDeg + (dyn.courseSwayDeg ?? 0) * Math.sin(worldState.simTick * 0.03)) % 360) + 360) % 360)
+      : source.courseDeg)
+    : null;
+  const liveTempC = source
+    ? (dyn
+      ? Number((source.temperatureC + (dyn.tempSwingC ?? 0) * Math.sin(worldState.simTick * 0.055)).toFixed(2))
+      : source.temperatureC)
+    : null;
   // Deliberately authored motion for waypoint lessons; this is neither GPS
   // reception nor vessel dead reckoning suitable for actual navigation.
   const courseRad=(source?.courseDeg??0)*Math.PI/180;
@@ -187,28 +331,30 @@ export function observeTrainingStatus(scenario, worldState) {
   const currentLon=rawLon===null?null:
     rawLon>=-180 && rawLon<=180?rawLon:
       ((((rawLon+180)%360)+360)%360)-180;
-  const fishTick=worldState.simTick>=60?(worldState.simTick%60):worldState.simTick;
+  const cycleSec = Number.isFinite(scenario.fishCycleSec) && scenario.fishCycleSec > 0 ? scenario.fishCycleSec : 60;
+  const fishTick=worldState.simTick>=cycleSec?(worldState.simTick%cycleSec):worldState.simTick;
   const visibleFish=scenario.fish.filter(f=>
     Math.abs(fishTick-f.time)<=4);
   const strongestFish=visibleFish.length
     ?visibleFish.reduce((strongest,f)=>f.strength>strongest.strength?f:strongest)
     :null;
+  const activeBottomClass = bottomClassificationAt(scenario, worldState.simTick);
   return {
     sourceClass: "SYNTHETIC_FIXTURE",
     bottomDepthM: worldState.bottomDepthM,
-    bottomType: dominantBottomType(scenario.bottomClassification),
-    bottomClassification:scenario.bottomClassification??null,
+    bottomType: dominantBottomType(activeBottomClass),
+    bottomClassification:activeBottomClass,
     fishPresent: visibleFish.length>0,
     fishStrength: strongestFish?.strength??null,
     fishCategory:strongestFish?.syntheticCategory??null,
-    speedKn: source?.speedKn ?? null,
-    temperatureC: source?.temperatureC ?? null,
+    speedKn: liveSpeedKn,
+    temperatureC: liveTempC,
     navigation: source ? {
       observedAtTick: worldState.simTick,
       position: {lat:currentLat,lon:currentLon,source:"SYNTHETIC_FIXTURE"},
-      speedKn: source.speedKn,
-      courseDeg: source.courseDeg,
-      temperatureC: source.temperatureC,
+      speedKn: liveSpeedKn,
+      courseDeg: liveCourseDeg,
+      temperatureC: liveTempC,
       depthM: worldState.bottomDepthM,
     } : null,
   };
@@ -241,22 +387,28 @@ export function effectiveGain(state) {
 }
 
 function projectPeriodicSyntheticTargets(scenario, simTick, columns, columnSeconds = SOUNDER_COLUMN_SECONDS) {
-  if (simTick < 60) {
+  const cycleSec = Number.isFinite(scenario.fishCycleSec) && scenario.fishCycleSec > 0 ? scenario.fishCycleSec : 60;
+  const resolveDepth = (f, t) =>
+    f.bottomRelative
+      ? Math.max(4, Number((bottomDepthAt(scenario, t) - (f.heightAboveBottomM ?? 3.5)).toFixed(1)))
+      : f.depthM;
+  if (simTick < cycleSec) {
     return scenario.fish.map(f => ({
-      sourceClass: "SYNTHETIC_FIXTURE", time: f.time, depthM: f.depthM, sizeCm: f.sizeCm,
+      sourceClass: "SYNTHETIC_FIXTURE", time: f.time, depthM: resolveDepth(f, f.time), sizeCm: f.sizeCm,
     }));
   }
   const windowStart = simTick - columns * columnSeconds;
-  const minCycle = Math.max(0, Math.floor(windowStart / 60));
-  const maxCycle = Math.floor(simTick / 60);
+  const minCycle = Math.max(0, Math.floor(windowStart / cycleSec));
+  const maxCycle = Math.floor(simTick / cycleSec);
   const targets = [];
   for (let cycle = minCycle; cycle <= maxCycle; cycle++) {
-    const baseTime = cycle * 60;
+    const baseTime = cycle * cycleSec;
     for (const f of scenario.fish) {
+      const t = baseTime + f.time;
       targets.push({
         sourceClass: "SYNTHETIC_FIXTURE",
-        time: baseTime + f.time,
-        depthM: f.depthM,
+        time: t,
+        depthM: resolveDepth(f, t),
         sizeCm: f.sizeCm,
       });
     }

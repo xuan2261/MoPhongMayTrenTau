@@ -9,6 +9,7 @@
  */
 import {resolveValidatedArchivePair} from "./fcv588-archive-import.mjs";
 import {TRAINING_SCENARIO,observeSounder} from "../src/core/scenario.mjs";
+import {resolveFcv588ScenarioForEnvelope} from "../src/devices/fcv588/scenarios.mjs";
 import {projectFcvEcho,projectFcvZoom} from "../src/devices/fcv588/echo-projection.mjs";
 import {getFcvDisplayPalette} from "../src/devices/fcv588/display-palette.mjs";
 import {rasterizeFcvEcho} from "./fcv588-echo-rasterizer.mjs";
@@ -33,7 +34,8 @@ export function projectFcv588ArchiveBZSession(session,presentationContract){
     return Object.freeze({renderable:false,reason:"ARCHIVE_NOT_BOTTOM_ZOOM",
       activeMode:state.mode});
   const frequencyKhz=state.mode.startsWith("HF")?200:50;
-  const observation=observeSounder(TRAINING_SCENARIO,
+  const activeScenario=resolveFcv588ScenarioForEnvelope(session.scenarioId)??TRAINING_SCENARIO;
+  const observation=observeSounder(activeScenario,
     session.worldState,{columns:P26_VIEWER_COLUMNS,rows:P26_VIEWER_ROWS});
   const zoom=projectFcvZoom(observation,state,{
     frequencyKhz,rows:P26_VIEWER_ROWS,displayContract:presentationContract,

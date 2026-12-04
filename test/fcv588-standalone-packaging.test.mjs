@@ -309,6 +309,7 @@ test("Electron sync, offline bundle security gates, Windows installer configs, l
   assert.equal(manifest.forbiddenOEMFilesPacked, 0);
   assert.ok(Object.hasOwn(manifest.files, "src/core/maritime-world.mjs"));
   assert.ok(Object.hasOwn(manifest.files, "src/devices/fcv588/i18n.mjs"));
+  assert.ok(Object.hasOwn(manifest.files, "src/devices/fcv588/scenarios.mjs"));
   assert.ok(Object.hasOwn(manifest.files, "web/desktop-settings.mjs"));
   assert.equal(Object.keys(manifest.files).some(k => k.includes("/mdc2060/")), false);
 
@@ -322,7 +323,7 @@ test("Electron sync, offline bundle security gates, Windows installer configs, l
   const electronPkg = JSON.parse(
     await readFile(path.join(ROOT, "apps/fcv588-electron-p30/package.json"), "utf8"),
   );
-  assert.equal(electronPkg.version, "1.1.0");
+  assert.equal(electronPkg.version, "1.2.0");
   assert.equal(electronPkg.devDependencies.electron, "^33.3.1");
   assert.equal(electronPkg.devDependencies["electron-builder"], "^25.1.8");
   assert.equal(electronPkg.devDependencies["@electron/fuses"], "^1.8.0");
