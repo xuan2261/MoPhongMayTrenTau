@@ -71,6 +71,8 @@ let cachedSeabedSourceIdentity;
 let lastSettingsRef = session.deviceState.settings;
 let lastObservedSettings = encodeFcvSettings(lastSettingsRef);
 const frozenFrames = new Map();
+const holdBindings = [];
+let gainHudUntil = 0;
 const canvas = $("echo-canvas");
 const ctx = canvas.getContext("2d", {alpha: false});
 const displayCanvas = document.createElement("canvas");
@@ -158,6 +160,18 @@ function send(input) {
       {speakerEnabled},
     );
     if (soundKind) hardwareBuzzer.play(soundKind);
+    if (prevState.power === "on" && session.deviceState.power === "off") {
+      // Cancel any held POWER pointer/key immediately so releasing after 3s shutdown never triggers a reboot.
+      gainHudUntil = 0;
+      for (const binding of holdBindings) binding.cancel();
+    } else if (
+      input?.kind === "rotate" &&
+      input.control === "gain" &&
+      session.deviceState.power === "on" &&
+      !session.deviceState.overlay
+    ) {
+      gainHudUntil = Date.now() + 2500;
+    }
     if(priorSonar!==shouldRenderFcvSonar(session.deviceState)){
       frozenFrames.clear();
       drawChannel._paneCache?.clear();
@@ -228,6 +242,8 @@ function drawChannel(frame, x0, y0, w, h,{axis="absolute"}={}) {
   // Do not invent a separate "50 kHz / 200 kHz" label inside every sonar
   // pane. The axis stays below the top status strip, with 4 minor sub-ticks
   // (4px) evenly dividing each major interval as seen in dual.jpg & zoom.jpg.
+  const aScopeBand = frame.overlays?.aScope ? Math.min(38, Math.floor(w / 5)) : 0;
+  const tickEdgeX = x0 + w - (aScopeBand ? aScopeBand + 2 : 0);
   const ticks=projectFcvDepthTicks(frame,{height:h,
     top:62,bottom:12,units:settings.units,axis});
   for(let i=0;i<ticks.length-1;i++){
@@ -235,15 +251,15 @@ function drawChannel(frame, x0, y0, w, h,{axis="absolute"}={}) {
     for(let s=1;s<=4;s++){
       const subY=y0+Math.round(yA+(yB-yA)*(s/5));
       ctx.fillStyle=lcdRgb(contrast.background);
-      ctx.fillRect(x0+w-5,subY-1,5,3);
+      ctx.fillRect(tickEdgeX-5,subY-1,5,3);
       ctx.fillStyle=lcdRgb(contrast.foreground);
-      ctx.fillRect(x0+w-4,subY,4,1);
+      ctx.fillRect(tickEdgeX-4,subY,4,1);
     }
   }
   for(const tick of ticks){
-    const labelX=x0+w-48,labelY=y0+tick.y+3;
+    const labelX=tickEdgeX-48,labelY=y0+tick.y+3;
     ctx.fillStyle=lcdRgb(contrast.background);
-    ctx.fillRect(x0+w-9,y0+tick.y-1,9,3);
+    ctx.fillRect(tickEdgeX-9,y0+tick.y-1,9,3);
     if(typeof ctx.strokeText==="function"){
       ctx.lineWidth=3;
       ctx.lineJoin="round";
@@ -252,7 +268,7 @@ function drawChannel(frame, x0, y0, w, h,{axis="absolute"}={}) {
     }
     ctx.fillStyle=lcdRgb(contrast.foreground);
     ctx.fillText(tick.label,labelX,labelY);
-    ctx.fillRect(x0+w-8,y0+tick.y,8,1.5);
+    ctx.fillRect(tickEdgeX-8,y0+tick.y,8,1.5);
   }
 }
 
@@ -426,6 +442,11 @@ function drawZoomWindowMarker(marker, paneX, width, sonarTop, sonarH, strokeColo
 }
 
 function drawSourceGradedOverlays(frame, x0, y0, w, h, bottomDepthM) {
+  const settings = session.deviceState?.settings ?? {};
+  const vi = settings.language === "Tieng Viet";
+  const contrast = getFcvLcdContrastTheme(settings);
+  const palette = typeof getFcvDisplayPalette === "function" ? getFcvDisplayPalette(settings) : null;
+  const lightPalette = settings.palette === "White" || settings.palette === "Light Blue";
   const sonarTop=y0+62;
   const sonarH=Math.max(1,h-74);
   const zone=projectFcvBottomZone(frame,bottomDepthM,
@@ -439,7 +460,7 @@ function drawSourceGradedOverlays(frame, x0, y0, w, h, bottomDepthM) {
     ctx.strokeRect(x0+0.5,zoneTop,w-1,Math.max(1,zoneHeight));
   }
   const whiteLineMode=frame.overlays?.whiteLineMode??
-    session.deviceState?.settings?.whiteLine??"Off";
+    settings.whiteLine??"Off";
   if (frame.overlays?.whiteLine || whiteLineMode==="On" || whiteLineMode==="Edge") {
     drawWhiteLineOverlay(frame,x0,sonarTop,w,sonarH,bottomDepthM,
       whiteLineMode==="Edge"?"Edge":"On");
@@ -447,93 +468,179 @@ function drawSourceGradedOverlays(frame, x0, y0, w, h, bottomDepthM) {
   drawShiftIndicator(frame,x0,sonarTop,w);
   if (frame.overlays?.aScope) {
     const scope=projectFcvAScope(frame);
-    const band = Math.min(36, w / 5);
-    ctx.fillStyle = "#061e30aa";
-    ctx.fillRect(x0 + w - band, sonarTop, band, sonarH);
-    for (let y = 0; y < frame.rows; y += 3) {
-      const strength=scope[y]/255;
-      ctx.fillStyle=frame.overlays.aScopeMode==="Peak"?"#ffe09e":"#d9f0fe";
-      ctx.fillRect(x0 + w - band,
-        sonarTop + y / Math.max(1, frame.rows - 1) * sonarH,
-        strength * (band - 3), 2);
+    const band = Math.min(38, Math.floor(w / 5));
+    const sx = x0 + w - band;
+    ctx.fillStyle = lightPalette ? "rgba(232, 239, 248, 0.92)" : "rgba(5, 22, 46, 0.92)";
+    ctx.fillRect(sx, sonarTop, band, sonarH);
+    ctx.strokeStyle = lightPalette ? "#2a4c78" : "#62a3d9";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(sx + 0.5, sonarTop);
+    ctx.lineTo(sx + 0.5, sonarTop + sonarH);
+    ctx.stroke();
+    const midX = sx + band * 0.5;
+    for (let y = 0; y < frame.rows; y += 2) {
+      const raw = scope[y];
+      if (raw < 12) continue;
+      const strength = raw / 255;
+      const halfW = Math.max(1, strength * (band * 0.45));
+      const py = sonarTop + (y / Math.max(1, frame.rows - 1)) * sonarH;
+      ctx.fillStyle = palette
+        ? lcdRgb(palette[Math.min(palette.length - 1, Math.max(1, Math.round(strength * (palette.length - 1))))])
+        : "#f3be72";
+      ctx.fillRect(midX - halfW, py, halfW * 2, 2);
+      if (frame.overlays.aScopeMode === "Peak") {
+        ctx.fillStyle = lightPalette ? "#b81d1d" : "#ffe08a";
+        ctx.fillRect(midX - halfW - 1, py, 1.5, 2);
+        ctx.fillRect(midX + halfW, py, 1.5, 2);
+      }
     }
   }
   if (frame.overlays?.bottomDiscrimination) {
     const bottom=projectFcvBottomDiscrimination(frame);
-    const width=Math.max(85,w-18);
+    const panelW=Math.max(85,w-14);
+    const panelX=x0+7;
     const panelTop=y0+h-109;
-    ctx.fillStyle="#06192fe0";
-    ctx.fillRect(x0+9,panelTop,width,96);
+    const bdLabelsVi={Mud:"Bun",Sand:"Cat",Gravel:"Soi",Rock:"Da"};
+    const modeVi=bottom?.mode==="Probability"?"Xac suat":bottom?.mode==="Graphic"?"Do hoa":(bottom?.mode??"");
+    ctx.fillStyle="#06192fe6";
+    ctx.fillRect(panelX,panelTop,panelW,96);
+    ctx.strokeStyle="#4d79a8";
+    ctx.lineWidth=1;
+    ctx.strokeRect(panelX+0.5,panelTop+0.5,panelW-1,95);
     ctx.fillStyle="#e9f2bb";
     ctx.font="bold 11px Consolas, monospace";
-    ctx.fillText("BOTTOM TYPE "+(bottom?.mode??""),
-      x0+15,panelTop+16);
+    ctx.fillText((vi?"LOAI DAY ":"BOTTOM TYPE ")+(vi?modeVi:(bottom?.mode??"")),
+      panelX+7,panelTop+15,panelW-14);
     if(bottom?.status==="SYNTHETIC_ONLY"){
-      const tones=["#677875","#d0c18a","#8a8c86","#c9ad80"];
+      const tones=["#6d7e79","#d9c582","#90948e","#c87a4e"];
       if(bottom.mode==="Probability"){
-        const barWidth=Math.max(35,width-126);
+        const labelW=50,pctW=30;
+        const barX=panelX+labelW+6;
+        const barWidth=Math.max(20,panelW-labelW-pctW-18);
         bottom.values.forEach((entry,i)=>{
-          const yy=panelTop+29+i*15;
+          const yy=panelTop+30+i*15;
+          const lbl=vi?(bdLabelsVi[entry.label]??entry.label):entry.label;
           ctx.fillStyle="#e8edf3";
           ctx.font="10px Consolas, monospace";
-          ctx.fillText(entry.label,x0+15,yy+3);
+          ctx.fillText(lbl,panelX+7,yy+3,labelW);
+          ctx.fillStyle="#122b45";
+          ctx.fillRect(barX,yy-7,barWidth,9);
           ctx.fillStyle=tones[i];
-          ctx.fillRect(x0+71,yy-8,barWidth*entry.weight,9);
+          ctx.fillRect(barX,yy-7,Math.max(2,barWidth*entry.weight),9);
           ctx.fillStyle="#e8edf3";
-          ctx.fillText((entry.weight*100).toFixed(0)+"%",
-            x0+76+barWidth,yy+2);
+          ctx.textAlign="right";
+          ctx.fillText((entry.weight*100).toFixed(0)+"%",panelX+panelW-6,yy+2);
+          ctx.textAlign="left";
         });
       }else{
-        let x=x0+16;
-        const barWidth=width-15;
-        bottom.values.forEach((entry,i)=>{
-          const band=barWidth*entry.weight;
-          ctx.fillStyle=tones[i];
-          ctx.fillRect(x,panelTop+32,band,25);
-          x+=band;
-        });
+        // Scrolling 16-column historical seabed strip advancing with simTick
+        const stripX=panelX+8,stripY=panelTop+24,stripW=panelW-16,stripH=34;
+        const cols=16,colW=stripW/cols;
+        const tickOffset=session.worldState?.simTick??0;
+        for(let c=0;c<cols;c++){
+          const phase=(c+tickOffset)%12;
+          const idx=phase<7?3:phase<10?2:phase<11?1:0;
+          const cx=stripX+c*colW;
+          ctx.fillStyle=tones[idx];
+          ctx.fillRect(cx,stripY,Math.ceil(colW),stripH);
+          ctx.fillStyle="rgba(6,25,47,0.28)";
+          ctx.fillRect(cx,stripY,1,stripH);
+          if(idx===3){
+            ctx.fillStyle="rgba(255,244,218,0.45)";
+            ctx.fillRect(cx+2,stripY+6+((c*7)%16),3,3);
+          }
+        }
+        ctx.strokeStyle="#9cb9d4";
+        ctx.strokeRect(stripX+0.5,stripY+0.5,stripW-1,stripH-1);
+        const domLbl=vi?(bdLabelsVi[bottom.dominantType]??bottom.dominantType):bottom.dominantType;
         ctx.fillStyle="#e9f2bb";
-        ctx.font="10px Consolas, monospace";
-        ctx.fillText("CLASS: "+bottom.dominantType,x0+16,panelTop+79);
+        ctx.font="bold 10px Consolas, monospace";
+        ctx.fillText((vi?"DAY: ":"CLASS: ")+domLbl,panelX+8,panelTop+76,panelW-16);
       }
     }else{
       ctx.fillStyle="#d9e2e9";
       ctx.font="11px Consolas, monospace";
-      ctx.fillText("NO CLASSIFICATION DATA",x0+16,panelTop+47);
+      ctx.fillText(vi?"CHUA CO DU LIEU DAY":"NO CLASSIFICATION DATA",panelX+8,panelTop+49,panelW-16);
     }
   }
   if (frame.overlays?.accuFish) {
-    ctx.fillStyle = "#d4f1a8";
-    ctx.font = "bold 12px Consolas, monospace";
-    ctx.fillText("FISH SIZE", x0 + 9, y0 + h - 44);
+    // Place badge cleanly near top-left below header, never colliding with bottom depth digits
+    const badgeX = x0 + (settings.colorBar === "On" ? 18 : 9);
+    const badgeY = y0 + (frame.overlays?.rezBoost ? 78 : 64);
+    ctx.font = "bold 11px Consolas, monospace";
+    const badgeText = vi ? "CO CA" : "FISH SIZE";
+    if (typeof ctx.strokeText === "function") {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = lcdRgb(contrast.background);
+      ctx.strokeText(badgeText, badgeX, badgeY);
+    }
+    ctx.fillStyle = lightPalette ? "#0d36a8" : "#d4f1a8";
+    ctx.fillText(badgeText, badgeX, badgeY);
     if(frame.overlays.fishSymbol!=="Off"){
       const large=frame.overlays.fishSize==="Large";
       for(const fish of frame.syntheticFish??[]){
-        const xx=x0+fish.xFraction*w;
-        const yy=sonarTop+fish.yFraction*sonarH;
-        const sz=large?7:5;
-        ctx.fillStyle="#e7e9a4";
-        ctx.beginPath();
+        const xx=Math.max(x0+18,Math.min(x0+w-22,x0+fish.xFraction*w));
+        const yy=Math.max(sonarTop+22,Math.min(sonarTop+sonarH-18,sonarTop+fish.yFraction*sonarH));
+        const sz=large?8:6;
         if(frame.overlays.fishSymbol==="Circle"){
+          ctx.beginPath();
           ctx.arc(xx,yy,sz,0,Math.PI*2);
+          ctx.fillStyle="#54b4ff";
+          ctx.fill();
+          ctx.lineWidth=1.6;
+          ctx.strokeStyle="#071e3d";
+          ctx.stroke();
         }else{
-          // Independently drawn training icon; no OEM fish imagery.
-          ctx.ellipse(xx,yy,sz*1.55,sz,0,0,Math.PI*2);
+          // Authentic zoom2.jpg-inspired stylized blue fish silhouette with dark outline
+          ctx.save?.();
+          ctx.beginPath();
+          ctx.ellipse(xx,yy,sz*1.45,sz*0.85,0,0,Math.PI*2);
+          ctx.fillStyle="#54b4ff";
+          ctx.fill();
+          ctx.lineWidth=1.6;
+          ctx.strokeStyle="#071e3d";
+          ctx.stroke();
+          // Forked tail fin to the right
+          ctx.beginPath();
+          ctx.moveTo(xx+sz*1.2,yy);
+          ctx.lineTo(xx+sz*2.15,yy-sz*0.8);
+          ctx.lineTo(xx+sz*2.15,yy+sz*0.8);
+          ctx.closePath();
+          ctx.fillStyle="#54b4ff";
+          ctx.fill();
+          ctx.stroke();
+          // Crisp eye dot
+          ctx.fillStyle="#071e3d";
+          ctx.fillRect(xx-sz*0.7,yy-sz*0.25,2,2);
+          ctx.restore?.();
         }
-        ctx.fill();
-        ctx.font="bold 10px Consolas, monospace";
-        ctx.fillStyle="#fff2c2";
-        ctx.fillText(formatFcvFishSize(fish.sizeCm,
-          session.deviceState.settings.fishSizeUnit),
-          Math.max(x0+8,Math.min(x0+w-88,xx+10)),
-          Math.max(sonarTop+12,yy-8));
+        // High-contrast crimson-red fish size number above fish icon (matches zoom2.jpg on White & Blue)
+        const sizeLabel = formatFcvFishSize(fish.sizeCm, settings.fishSizeUnit);
+        ctx.font="bold 11px Consolas, monospace";
+        const tx = Math.max(x0+6, Math.min(x0+w-52, xx - sz));
+        const ty = Math.max(sonarTop+13, yy - sz - 3);
+        if (typeof ctx.strokeText === "function") {
+          ctx.lineWidth = 3;
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = lightPalette ? "#ffffff" : "#040c18";
+          ctx.strokeText(sizeLabel, tx, ty);
+        }
+        ctx.fillStyle = lightPalette ? "#c81818" : "#ff6b6b";
+        ctx.fillText(sizeLabel, tx, ty);
       }
     }
   }
   if (frame.overlays?.rezBoost) {
-    ctx.fillStyle = "#f8d290";
-    ctx.font = "bold 12px Consolas, monospace";
-    ctx.fillText("REZBOOST", x0 + 9, y0 + 61);
+    const rbX = x0 + (settings.colorBar === "On" ? 18 : 9);
+    ctx.font = "bold 11px Consolas, monospace";
+    if (typeof ctx.strokeText === "function") {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = lcdRgb(contrast.background);
+      ctx.strokeText("REZBOOST", rbX, y0 + 62);
+    }
+    ctx.fillStyle = lightPalette ? "#9a4b00" : "#f8d290";
+    ctx.fillText("REZBOOST", rbX, y0 + 62);
   }
   return Boolean(frame.overlays?.bottomDiscrimination);
 }
@@ -612,6 +719,10 @@ function renderScreen() {
   const presentation=projectFcvLcdPresentation(state);
   const {luminance,testPattern}=presentation;
   $("lcd").style.filter = "brightness("+luminance+")";
+  const keyBacklight = state.power === "off"
+    ? 0.78
+    : Math.max(0.45, Math.min(1.05, 0.35 + luminance * 0.68));
+  $("lcd").closest?.(".device-frame")?.style?.setProperty("--fcv-key-backlight", keyBacklight.toFixed(2));
   $("lcd").style.setProperty("--fcv-lcd-foreground",lcdRgb(contrast.foreground));
   $("lcd").style.setProperty("--fcv-lcd-shadow",lcdRgb(contrast.shadow));
   $("lcd").style.setProperty("--fcv-depth-halo",lightPalette?"#ffffff":"#040c18");
@@ -849,14 +960,47 @@ function renderScreen() {
     depthIndicator.style.setProperty("--depth-bottom",bottomDiscPainted?"19%":"10px");
     if (vrmShown) {
       const y = Math.round(sonarTop + vrmFraction * sonarH);
+      const vrmStartX = state.mode.includes("ZOOM") ? (layout.panes.normal?.x ?? 0) : 0;
       ctx.strokeStyle = lcdRgb(contrast.navHeading);
       ctx.lineWidth = 2;
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
-      ctx.moveTo(0, y);
+      ctx.moveTo(vrmStartX, y);
       ctx.lineTo(width, y);
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+    if (Date.now() < gainHudUntil && !state.overlay) {
+      // Transient view-only on-LCD Gain/Auto-Offset indicator (never alters state or replay).
+      const isAutoGain = state.gainMode !== "off";
+      const valRatio = isAutoGain
+        ? Math.max(0, Math.min(1, (Number(state.autoGainOffset ?? 0) + 5) / 10))
+        : Math.max(0, Math.min(1, Number(state.manualGain ?? 5) / 10));
+      const hudText = isAutoGain
+        ? (viScreen ? "LOI TU DONG " : "AUTO GAIN ") + (state.autoGainOffset >= 0 ? "+" : "") + String(state.autoGainOffset ?? 0)
+        : (viScreen ? "LOI THU CONG " : "MAN GAIN ") + Number(state.manualGain ?? 5).toFixed(1);
+      const hudW = 196, hudH = 38;
+      const hudX = Math.round((width - hudW) / 2);
+      const hudY = Math.max(sonarTop + 36, Math.round(height * 0.56));
+      ctx.fillStyle = lightPalette ? "rgba(246, 250, 255, 0.94)" : "rgba(6, 20, 42, 0.92)";
+      ctx.fillRect(hudX, hudY, hudW, hudH);
+      ctx.strokeStyle = lightPalette ? "#164bd1" : "#5da8ff";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(hudX + 0.5, hudY + 0.5, hudW - 1, hudH - 1);
+      ctx.fillStyle = lightPalette ? "#0a2048" : "#f2f8ff";
+      ctx.font = "bold 11px Consolas, monospace";
+      ctx.fillText(hudText, hudX + 9, hudY + 15, hudW - 18);
+      const segCount = 10;
+      const segGap = 3;
+      const barInnerW = hudW - 18;
+      const segW = Math.floor((barInnerW - segGap * (segCount - 1)) / segCount);
+      const filledSegs = Math.round(valRatio * segCount);
+      for (let i = 0; i < segCount; i++) {
+        ctx.fillStyle = i < filledSegs
+          ? (lightPalette ? "#1557c0" : "#52c4ff")
+          : (lightPalette ? "#cbd7e6" : "#1c3654");
+        ctx.fillRect(hudX + 9 + i * (segW + segGap), hudY + 22, segW, 9);
+      }
     }
     const displayCalibrated=projectFcvCalibratedReadings(state.settings,
       sonarAvailable?{sourceClass:"SYNTHETIC_FIXTURE",
@@ -895,7 +1039,10 @@ function renderScreen() {
     if(headerBar.scope==="nav-sonar")screenTopEl.dataset.scope="nav-sonar";
     const leftSpan=document.createElement("span");
     leftSpan.className="screen-top-left";
-    leftSpan.textContent=headerBar.leftText||legacyHeaderText;
+    const rawLeftText = headerBar.leftText || legacyHeaderText;
+    leftSpan.textContent = (viScreen && state.power === "booting" && rawLeftText === "STARTUP")
+      ? "KHOI DONG"
+      : rawLeftText;
     if(headerBar.rightText){
       const rightSpan=document.createElement("span");
       rightSpan.className="screen-top-right";
@@ -1323,10 +1470,36 @@ function renderDialog() {
   } else if (overlay.kind === "power-hold") {
     title.textContent = "POWER";
     // Shutdown has not committed: the user may still release the key.
-    content.textContent = "";
+    const remSec = Math.max(1, Math.ceil((overlay.remainingMs ?? 3000) / 1000));
+    content.textContent = vi
+      ? "GIU NUT NGUON DE TAT\nTAT SAU: " + remSec + " s"
+      : "HOLD POWER TO SHUT OFF\nPOWER OFF IN: " + remSec + " s";
   } else if(overlay.kind === "diagnostics"){
     title.textContent = vi ? "TU KIEM TRA" : "DIAGNOSTICS";
-    content.textContent="NO DATA";
+    // §3.7 synthetic self-test panel: never invents an installed OEM firmware revision.
+    const st = session.deviceState;
+    const batteryFault = st.faults?.batteryLow === true;
+    const txFault = st.faults?.transducerDisconnect === true;
+    const fwText = overlay.firmwareInstalled ?? "--";
+    const xdrName = st.settings.transducer ?? "525STID-PWD";
+    const voltText = batteryFault ? "10.8 V LOW" : "13.6 V OK";
+    const nmeaText = vi ? "TAT" : "OFF";
+    const faultText = (batteryFault || txFault)
+      ? (vi ? "CO LOI" : "FAULT")
+      : "OK";
+    content.textContent = vi
+      ? "ROM / RAM:  OK / OK\n" +
+        "CHUONG TRINH: " + fwText + "\n" +
+        "DAU DO:     " + xdrName + "\n" +
+        "NGUON DIEN: " + voltText + "\n" +
+        "CONG NMEA:  " + nmeaText + "\n" +
+        "HE THONG:   " + faultText
+      : "ROM / RAM:  OK / OK\n" +
+        "PROGRAM:    " + fwText + "\n" +
+        "TRANSDUCER: " + xdrName + "\n" +
+        "VOLTAGE:    " + voltText + "\n" +
+        "NMEA PORT:  " + nmeaText + "\n" +
+        "SYSTEM:     " + faultText;
   } else if(overlay.kind === "lcd-test"){
     title.textContent="LCD TEST";
     content.textContent="";
@@ -1371,14 +1544,14 @@ function renderDialog() {
       (overlay.itemIndex===0?"▶ ":"  ")+(vi?"TAT\n":"OFF\n"):"")+
       list.map((w,i)=>
         (i+offset===overlay.itemIndex?"▶ ":"  ")+w.id+" "+w.name).join("\n")+
-      (list.length?"":"\nNO DATA");
+      (list.length?"":(vi?"\nKHONG CO WPT":"\nNO DATA"));
   } else if(overlay.kind==="waypoint-detail"){
     const waypoint=session.deviceState.navigation.waypoints[overlay.itemIndex];
     title.textContent = vi ? "DANH SACH WPT" : "WPT LIST";
     content.textContent=waypoint?
       waypoint.id+" · "+waypoint.name+"\n"+
       (overlay.fieldIndex===0?"▶ ":"  ")+(vi?"Ten\n":"Name\n")+
-      (overlay.fieldIndex===1?"▶ ":"  ")+(vi?"Xoa?":"Erase?"):"WPT NOT FOUND";
+      (overlay.fieldIndex===1?"▶ ":"  ")+(vi?"Xoa?":"Erase?"):(vi?"KHONG TIM THAY WPT":"WPT NOT FOUND");
   } else if(overlay.kind==="waypoint-name"){
     title.textContent = vi ? "TEN WPT" : "WPT NAME";
     const draft=overlay.draftName;
@@ -1490,7 +1663,6 @@ function render() {
 const press = control => send({kind: "press", control});
 const pad = direction => send({kind: "pad", control: "trackpad", direction});
 const rotate = (control, steps) => send({kind: "rotate", control, steps});
-const holdBindings = [];
 // D15 fixtures are separate from FCV hardware and are never stored as
 // persistent device settings. They remain deterministic session events.
 $("btn-nav-fixture").addEventListener("click",()=>send({
@@ -2035,7 +2207,11 @@ setInterval(() => {
   if (["mode", "brill", "power-hold"].includes(session.deviceState.overlay?.kind)) {
     send({kind: "ui-tick", elapsedMs: 250});
   }
-  if (!paused) {
+  if (gainHudUntil > 0 && Date.now() >= gainHudUntil) {
+    gainHudUntil = 0;
+    render();
+  }
+  if (!paused || session.deviceState.power === "booting") {
     worldIntervalMs += 250;
     if (worldIntervalMs >= 1000) {
       worldIntervalMs = 0;

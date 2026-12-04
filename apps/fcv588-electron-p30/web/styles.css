@@ -456,6 +456,11 @@ h1 span { color: #86a9bc; font-weight: 350; }
 .power-glyph { position: relative; display: block; width: 11px; height: 11px; margin: 1px 0 0; border: 1.8px solid #f4f9ff; border-top-color: transparent; border-radius: 50%; }
 .power-glyph::before { content: ""; position: absolute; width: 1.8px; height: 6px; left: 2.8px; top: -3px; background: #f4f9ff; border-radius: 1px; }
 .power-button.pressing { background: linear-gradient(180deg, #4f96f4 0%, #277ae3 45%, #1559ba 100%); }
+.device-frame .controls .hardware-key,
+.device-frame .controls .power-button {
+  filter: brightness(var(--fcv-key-backlight, 1));
+  transition: filter 120ms ease;
+}
 .device-footer { position: static; color: #9db2be; font-size: 10px; letter-spacing: .2px; line-height: 1.5; }
 .operator-quick-guide { display: none; }
 .operator-quick-guide[hidden] { display: none !important; }
