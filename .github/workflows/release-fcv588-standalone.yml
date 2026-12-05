@@ -56,8 +56,8 @@ jobs:
       - name: Verify generated artifacts exist
         run: |
           test -f "dist/FCV-588-Standalone.html"
-          test -f "dist/electron/FCV-588-Portable-1.2.0-win-x64.exe"
-          test -f "dist/electron/FCV-588-Setup-1.2.0-win-x64.exe"
+          test -f "dist/electron/FCV-588-Portable-1.3.0-win-x64.exe"
+          test -f "dist/electron/FCV-588-Setup-1.3.0-win-x64.exe"
           ls -lh dist/FCV-588-Standalone.html dist/electron/*.exe
 
       - name: Upload Standalone HTML & Windows Installer Artifacts
@@ -67,8 +67,8 @@ jobs:
           if-no-files-found: error
           path: |
             dist/FCV-588-Standalone.html
-            dist/electron/FCV-588-Portable-1.2.0-win-x64.exe
-            dist/electron/FCV-588-Setup-1.2.0-win-x64.exe
+            dist/electron/FCV-588-Portable-1.3.0-win-x64.exe
+            dist/electron/FCV-588-Setup-1.3.0-win-x64.exe
 
       - name: Publish Permanent GitHub Release (on v* tag)
         if: startsWith(github.ref, 'refs/tags/v')
@@ -77,37 +77,33 @@ jobs:
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
           cat <<'NOTES' > dist/RELEASE_NOTES.md
-          ## FURUNO FCV-588 — Phần mềm Mô phỏng Máy Đo Sâu Dò Cá Độc Lập (v1.2.0 — Bộ Tạo Giả Dữ Liệu Biển & 06 Kịch Bản Thực Tế)
+          ## FURUNO FCV-588 — Phần mềm Mô phỏng Máy Đo Sâu Dò Cá Độc Lập (v1.3.0 — Bảng Màu 64 Màu, Đáy Trắng White Bottom, Chuyển Nền Xanh/Trắng & Thanh Màu Chuẩn Thực Tế)
 
           ### 3 Định dạng Tải về & Chạy ngay (100% Offline, Không cần cài Node.js)
-          1. **`FCV-588-Portable-1.2.0-win-x64.exe`** — **1 file `.exe` duy nhất cho Windows (x64)**: Biểu tượng FCV-588 đa độ phân giải (16–256 px), nhấp đúp chạy ngay.
-          2. **`FCV-588-Setup-1.2.0-win-x64.exe`** — **Bộ cài đặt chuẩn Windows NSIS**: Cài đặt hoàn chỉnh, tự tạo lối tắt Desktop & Start Menu (`FURUNO FCV-588 Simulator`).
-          3. **`FCV-588-Standalone.html`** — **1 file `.html` đa nền tảng (~775 KB, khóa cứng CSP offline `connect-src 'none'`)**: Mở trực tiếp trên Windows / macOS / Linux.
+          1. **`FCV-588-Portable-1.3.0-win-x64.exe`** — **1 file `.exe` duy nhất cho Windows (x64)**: Biểu tượng FCV-588 đa độ phân giải (16–256 px), nhấp đúp chạy ngay.
+          2. **`FCV-588-Setup-1.3.0-win-x64.exe`** — **Bộ cài đặt chuẩn Windows NSIS**: Cài đặt hoàn chỉnh, tự tạo lối tắt Desktop & Start Menu (`FURUNO FCV-588 Simulator`).
+          3. **`FCV-588-Standalone.html`** — **1 file `.html` đa nền tảng (~790 KB, khóa cứng CSP offline `connect-src 'none'`)**: Mở trực tiếp trên Windows / macOS / Linux.
 
-          ### Nâng cấp trọng điểm trong bản v1.2.0 (Tạo giả dữ liệu sát thực tế đi biển)
-          - **06 Kịch bản tình huống biển thực tế tích hợp sẵn (D15 > Fixture / Kịch bản):**
-            1. *Mặc định — Bài học chuẩn* (`49.6 m ± 5 m`, bảo toàn 100% tương thích 7 bài học `LEARN-01..07`).
-            2. *Luồng cảng Vũng Tàu — Nước cạn dần (`28 → 7.5 m`)*: Bãi cạn cát/bùn kèm phản xạ đáy bậc 2 (`2× depth`), luyện báo động cạn `ALARM1`.
-            3. *Rạn đá san hô — Đáy gồ ghề mạnh (`65 ↔ 14 m`)*: Đỉnh rạn nhô đột ngột, chuyển vùng địa chất `Cát → Sỏi → Đá`, cá lớn `35–85 cm` cho `Bottom Lock` / `ACCU-FISH`.
-            4. *Ngư trường ven bờ — Vòm cá dày & Tầng nhảy nhiệt*: Vòm cá cong theo góc mở chùm tia 50/200 kHz, cụm cá cơm, cá đáy và lớp tầng nhảy nhiệt `22 m` kèm biến thiên nhiệt độ cho `Temp Graph`.
-            5. *Sườn thềm lục địa biển sâu (`95 → 225 m`)*: Luyện thang đo sâu `150–300 m`, `Shift` thủ công và so sánh khả năng xuyên sâu `LF 50 kHz` vs `HF 200 kHz`.
-            6. *Sóng to gió lớn cấp 5–6 — Nhiễu mặt biển & Xung*: Lớp bọt khí `0–15 m`, sóng nhồi và xung nhiễu thủy âm để luyện `Clutter`, `TVG`, `Interference`, `Auto Cruising`.
-          - **Bảng tùy chỉnh trực tiếp dữ liệu tạo giả (Live Environment Generator):** Điều chỉnh tức thời độ sâu (`5–260 m`), độ gồ ghề đáy (`0–30 m`), mật độ đàn cá (`0–6 đàn`), sóng/nhiễu (`cấp 0–6`), loại địa chất đáy (`Tự động / Bùn / Cát / Sỏi / Đá`), tốc độ tàu (`0–20 kn`), nhiệt độ nước (`15–32 °C`) và nút 1 chạm **"Bật đủ dữ liệu tàu & đầu dò thực tế"**.
-          - **Địa chất đáy động & Archive Replay đa kịch bản:** Dải 16 cột `Bottom Discrimination` vẽ đúng lịch sử địa chất đáy theo từng bước di chuyển của tàu; hỗ trợ xuất/phát lại Archive Replay cho cả 06 kịch bản.
+          ### Nâng cấp trọng điểm trong bản v1.3.0 (Chuẩn hóa bảng màu theo máy thật 2016 & Video hướng dẫn Smithy)
+          - **Chế độ hiển thị 64 màu mịn tối đa (`8 / 16 / 64 màu`):** Bổ sung nội suy 64 bậc màu liên tục từ nền → Xanh dương → Xanh lá → Vàng → Cam → Đỏ → Đỏ đậm / **Trắng (White Bottom)** không bị pha hồng, tái tạo khả năng phân tách mật độ đàn cá và cấu trúc đáy biển mịn như màn hình LCD FCV-588 thật.
+          - **Sửa lỗi độ mạnh lõi đáy để Đáy Trắng (`White Marker: White`) nổi bật rõ nét:** Nâng mức cường độ đỉnh đáy biển chạm dải màu cao nhất ngay ở chế độ `Auto Fishing / Auto Cruising`, giúp lớp đỉnh đáy hiển thị **trắng sắc nét trên nền xanh dương** (và dải đuôi Đỏ → Cam → Vàng → Xanh lá ngay bên dưới), tương phản tối đa với mục tiêu cá đỏ/cam sát đáy.
+          - **Thanh màu (`Color Bar`) có viền tương phản trên cả nền Trắng & nền Xanh:** Vẽ trọn 8 / 16 / 64 bậc màu theo đúng thứ tự mật độ từ mạnh xuống yếu (**Trắng/Đỏ đậm → Đỏ → Cam → Vàng → Xanh lá → Xanh dương**) kèm khung viền sắc nét giúp dải màu trắng phía trên luôn nhìn rõ ngay cả trên nền trắng.
+          - **Bảng chuyển đổi nhanh màu nền & Preset 1 chạm (D15 > Fixture / Kịch bản):** Chuyển ngay giữa 3 cấu hình thực tế (**Chuẩn Smithy: Nền Xanh + Đáy Trắng + 64 màu**, **Chuẩn Tàu 2016: Nền Trắng + Viền Đáy + 64 màu**, **Ca Đêm: Nền Đen + Đáy Trắng + 64 màu**) hoặc chuyển từng mục Nền (`Xanh / Trắng / Đen / Đơn sắc / Đêm`), `White Marker` (`Tắt / Trắng / Xám`), `Color Bar` (`Bật / Tắt`) và `8 / 16 / 64 màu` trực tiếp qua sự kiện menu hợp lệ mà không làm mất lịch sử hồi âm hay phá vỡ tính tất định Replay.
+          - **Bao gồm trọn bộ tính năng v1.1.0 & v1.2.0:** Bộ tạo giả dữ liệu biển thực tế với 06 kịch bản biển Việt Nam + bảng tùy chỉnh trực tiếp, `ACCU-FISH`, `Bottom Discrimination` cuộn lịch sử 16 cột, `White Line: Edge`, `A-Scope`, còi báo động 3 giai điệu và song ngữ Việt – Anh 100%.
 
           > *Lưu ý an toàn: Phần mềm phục vụ huấn luyện và giảng dạy độc lập, không kết nối đầu dò/GPS thực tế và không dùng để dẫn tàu.*
           NOTES
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               "dist/FCV-588-Standalone.html" \
-              "dist/electron/FCV-588-Portable-1.2.0-win-x64.exe" \
-              "dist/electron/FCV-588-Setup-1.2.0-win-x64.exe" \
+              "dist/electron/FCV-588-Portable-1.3.0-win-x64.exe" \
+              "dist/electron/FCV-588-Setup-1.3.0-win-x64.exe" \
               --clobber
           else
             gh release create "$TAG" \
               "dist/FCV-588-Standalone.html" \
-              "dist/electron/FCV-588-Portable-1.2.0-win-x64.exe" \
-              "dist/electron/FCV-588-Setup-1.2.0-win-x64.exe" \
+              "dist/electron/FCV-588-Portable-1.3.0-win-x64.exe" \
+              "dist/electron/FCV-588-Setup-1.3.0-win-x64.exe" \
               --title "FURUNO FCV-588 Standalone Simulator ($TAG)" \
               --notes-file dist/RELEASE_NOTES.md
           fi

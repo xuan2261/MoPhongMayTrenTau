@@ -6,7 +6,7 @@ import {FCV588_SCENARIOS, getFcv588ScenarioById, createCustomFcv588Scenario} fro
 import {createSession, dispatch, replay, createReplayEnvelope, reset, sessionHash} from "../src/core/session.mjs";
 import {FCV588_ADAPTER} from "../src/devices/fcv588/adapter.mjs";
 import {DISPLAY_MODES} from "../src/devices/fcv588/model.mjs";
-import {FCV_RANGE_BANK_FIELDS} from "../src/devices/fcv588/menu-atlas.mjs";
+import {FCV_MENU_CATEGORIES, FCV_RANGE_BANK_FIELDS, getFcvMenuItems} from "../src/devices/fcv588/menu-atlas.mjs";
 if (FCV_RANGE_BANK_FIELDS.length !== 8) throw new Error("unexpected FCV range bank size");
 import {projectFcvEcho, projectFcvZoom, projectFcvAScope, projectFcvBottomDiscrimination, projectFcvBottomZone, advanceFcvPictureHistory, depthFractionOnFcvFrame, shouldRenderFcvSonar} from "../src/devices/fcv588/echo-projection.mjs";
 import {projectFcvManualNavBoxes,
@@ -75,6 +75,7 @@ let lastObservedSettings = encodeFcvSettings(lastSettingsRef);
 const frozenFrames = new Map();
 const holdBindings = [];
 let gainHudUntil = 0;
+let colorDepthOverride = null;
 const canvas = $("echo-canvas");
 const ctx = canvas.getContext("2d", {alpha: false});
 const displayCanvas = document.createElement("canvas");
@@ -174,6 +175,9 @@ function send(input) {
     ) {
       gainHudUntil = Date.now() + 2500;
     }
+    if (prevState.settings?.colors !== session.deviceState.settings?.colors) {
+      colorDepthOverride = null;
+    }
     if(priorSonar!==shouldRenderFcvSonar(session.deviceState)){
       frozenFrames.clear();
       drawChannel._paneCache?.clear();
@@ -186,9 +190,10 @@ function send(input) {
 }
 
 const lcdRgb=components=>"rgb("+components.join(",")+")";
-function drawChannel(frame, x0, y0, w, h,{axis="absolute"}={}) {
+function drawChannel(frame, x0, y0, w, h,{axis="absolute",colorDepth=null}={}) {
   const settings=session.deviceState.settings;
-  const palette=getFcvDisplayPalette(settings);
+  const effectiveSettings=colorDepth?{...settings,colors:colorDepth}:settings;
+  const palette=getFcvDisplayPalette(effectiveSettings);
   const contrast=getFcvLcdContrastTheme(settings);
   const sonarTop=y0+62;
   const sonarH=Math.max(1,h-74);
@@ -209,7 +214,7 @@ function drawChannel(frame, x0, y0, w, h,{axis="absolute"}={}) {
     frame.rasterEpoch??frame.sourceTick??session.worldState?.simTick??-1,
     frame.projectionKey,frame.frequencyKhz,frame.zoomMode??"",
     frame.startDepthM??0,frame.rangeM,session.deviceState.mode??"",
-    settings.palette??"Blue",settings.colors??"8",
+    settings.palette??"Blue",effectiveSettings.colors??"8",
     settings.whiteMarker??"Off",settings.clutter??"0",
     settings.colorErase??"0",settings.zeroLineRejector??"Off",w,h,
   ].join("|"):null;
@@ -862,7 +867,7 @@ function renderScreen() {
       if(sonarAvailable){
         const navFreqKhz=state.mode==="NAV2"?200:50;
         const normal=sounderFrame(o,state,navFreqKhz);
-        drawChannel(normal,sounderPane.x,0,sounderPane.width,height);
+        drawChannel(normal,sounderPane.x,0,sounderPane.width,height,{colorDepth:colorDepthOverride});
         drawOverlays(normal,sounderPane.x,0,
           sounderPane.width,height,normal.bottomDepthM);
       }else{
@@ -935,8 +940,8 @@ function renderScreen() {
       const lf = sounderFrame(o,state,50);
       const hf = sounderFrame(o,state,200);
       const leftWidth=layout.panes.lf.width;
-      drawChannel(lf,0,0,leftWidth,height);
-      drawChannel(hf,leftWidth,0,width-leftWidth,height);
+      drawChannel(lf,0,0,leftWidth,height,{colorDepth:colorDepthOverride});
+      drawChannel(hf,leftWidth,0,width-leftWidth,height,{colorDepth:colorDepthOverride});
       drawOverlays(lf,0,0,leftWidth,height,lf.bottomDepthM);
       drawOverlays(hf,leftWidth,0,width-leftWidth,height,hf.bottomDepthM);
       ctx.fillStyle = lcdRgb(contrast.foreground);
@@ -950,9 +955,10 @@ function renderScreen() {
         // OME-23890-E §1.4.3: zoom LEFT, normal single-frequency RIGHT.
         drawChannel(zoom,layout.panes.zoom.x,0,leftWidth,height,{
           axis:zoom.zoomMode==="Bottom Lock"?"bottom-lock":"absolute",
+          colorDepth:colorDepthOverride,
         });
         drawChannel(normal,layout.panes.normal.x,0,
-          layout.panes.normal.width,height);
+          layout.panes.normal.width,height,{colorDepth:colorDepthOverride});
         drawOverlays(zoom,layout.panes.zoom.x,0,leftWidth,height,
           zoom.bottomDepthM);
         drawOverlays(normal,layout.panes.normal.x,0,
@@ -963,19 +969,27 @@ function renderScreen() {
         ctx.fillStyle=lcdRgb(contrast.foreground);
         ctx.fillRect(leftWidth-1,0,2,height);
       } else {
-        drawChannel(normal,0,0,width,height);
+        drawChannel(normal,0,0,width,height,{colorDepth:colorDepthOverride});
         drawOverlays(normal,0,0,width,height,normal.bottomDepthM);
       }
     }
     if(!["NAV1","NAV2"].includes(state.mode))
       drawSupplementaryDisplay(state,session.worldState.simTick,width,height);
     const legend=projectFcvEchoLegend(state,{width,height,
-      xOffset:layout.panes.sonar?.x??0});
-    if(legend){
+      xOffset:layout.panes.sonar?.x??0,colorDepth:colorDepthOverride});
+    if(legend && legend.bands.length){
+      const firstBand=legend.bands[0];
+      const lastBand=legend.bands[legend.bands.length-1];
+      const barY=firstBand.y;
+      const barH=(lastBand.y+lastBand.height)-barY;
       for(const band of legend.bands){
         ctx.fillStyle=lcdRgb(band.rgb);
-        ctx.fillRect(band.x,band.y,band.width,band.height);
+        ctx.fillRect(band.x,band.y,band.width,Math.ceil(band.height));
       }
+      ctx.strokeStyle=lightPalette?"#1e334a":"rgba(215, 236, 255, 0.78)";
+      ctx.lineWidth=1;
+      ctx.strokeRect(Math.floor(firstBand.x)-0.5,Math.floor(barY)-0.5,
+        Math.ceil(firstBand.width)+1,Math.ceil(barH)+1);
     }
     depthIndicator.style.setProperty("--depth-bottom",bottomDiscPainted?"19%":"10px");
     if (vrmShown) {
@@ -1679,6 +1693,7 @@ function render() {
   publishInstructorSourceMatrix(s,session.worldState.simTick);
   publishOperatorSelection();
   updateScenarioSummary();
+  syncDisplayColorControls(s);
 }
 
 const press = control => send({kind: "press", control});
@@ -1847,6 +1862,193 @@ $("btn-apply-custom-scenario")?.addEventListener("click", () => {
 $("btn-reset-default-scenario")?.addEventListener("click", () => {
   if (scenarioSelect) scenarioSelect.value = TRAINING_SCENARIO.id;
   applyActiveScenario(TRAINING_SCENARIO, {enableRealisticBundle: false});
+});
+
+function syncDisplayColorControls(state) {
+  const settings = state?.settings ?? {};
+  const activePalette = settings.palette ?? "Blue";
+  const activeMarker = settings.whiteMarker ?? "Off";
+  const activeBar = settings.colorBar === "On";
+  const effectiveDepth = colorDepthOverride ?? (settings.colors === "16" ? "16" : "8");
+  for (const chip of document.querySelectorAll("#display-color-presets-panel .color-chip[data-palette]")) {
+    chip.setAttribute("aria-pressed", String(chip.dataset.palette === activePalette));
+  }
+  const markerSel = $("fcv-quick-white-marker");
+  if (markerSel && markerSel.value !== activeMarker) markerSel.value = activeMarker;
+  const depthSel = $("fcv-quick-color-depth");
+  if (depthSel && depthSel.value !== effectiveDepth) depthSel.value = effectiveDepth;
+  const barBtn = $("btn-quick-color-bar");
+  if (barBtn) {
+    barBtn.setAttribute("aria-pressed", String(activeBar));
+    barBtn.textContent = "Thanh màu (Color Bar): " + (activeBar ? "BẬT" : "TẮT");
+  }
+  const statusEl = $("color-preset-status");
+  if (statusEl) {
+    const palLabels = {Blue: "Xanh (Blue)", White: "Trắng (White)", Black: "Đen (Black)", Mono: "Đơn sắc", Night: "Đêm (Night)"};
+    const topBand = activeMarker === "White" ? "Trắng (Đáy trắng)" : activeMarker === "Gray" ? "Xám (Đáy xám)" : "Đỏ đậm (Đáy chuẩn)";
+    const text = "Đang dùng: Nền " + (palLabels[activePalette] ?? activePalette) +
+      " · " + effectiveDepth + " màu · Đáy: " + topBand +
+      " · Thanh màu: " + (activeBar ? "BẬT" : "TẮT") +
+      " | Mật độ (mạnh → yếu): " + (activeMarker === "White" ? "Trắng" : activeMarker === "Gray" ? "Xám" : "Đỏ đậm") +
+      " → Đỏ → Cam → Vàng → Xanh lá → Xanh dương.";
+    if (statusEl.textContent !== text) statusEl.textContent = text;
+  }
+}
+
+function applyLiveMenuDisplayChanges(changes, {powerOnIfOff = true, colorDepth = undefined, statusText = ""} = {}) {
+  for (const binding of holdBindings) binding.cancel();
+  let next = session;
+  const run = ev => { next = dispatch(next, adapter, ev, scenario); };
+  const wasOff = next.deviceState.power === "off";
+  if (wasOff) {
+    if (powerOnIfOff) {
+      run({kind: "down", control: "power"});
+      run({kind: "up", control: "power", durationMs: 120});
+      run({kind: "tick", steps: 4});
+    } else {
+      const merged = {...next.deviceState.settings};
+      for (const item of changes) merged[item.settingKey] = item.value;
+      run({kind: "restore-settings", settings: merged});
+      session = next;
+      if (colorDepth !== undefined) colorDepthOverride = colorDepth;
+      drawChannel._paneCache?.clear();
+      persistSettingsAfterChange();
+      render();
+      if (statusText) $("validation-status").textContent = statusText;
+      return;
+    }
+  } else if (next.deviceState.power === "booting") {
+    const remaining = Math.max(1, 4 - (next.deviceState.bootElapsed || 0));
+    run({kind: "tick", steps: remaining});
+  }
+  for (let guard = 0; guard < 5 && next.deviceState.overlay; guard++) {
+    run({kind: "press", control: "menu"});
+  }
+  const needed = changes.filter(item => next.deviceState.settings[item.settingKey] !== item.value);
+  if (needed.length > 0 && !next.deviceState.overlay) {
+    run({kind: "press", control: "menu"});
+    for (const item of needed) {
+      const targetCatIdx = FCV_MENU_CATEGORIES.indexOf(item.category);
+      if (targetCatIdx < 0) continue;
+      for (let g = 0; g < FCV_MENU_CATEGORIES.length && next.deviceState.overlay?.categoryIndex !== targetCatIdx; g++) {
+        run({kind: "pad", control: "trackpad", direction: "right"});
+      }
+      const entries = getFcvMenuItems(item.category, next.deviceState);
+      const targetItemIdx = entries.findIndex(e => e.id === item.entryId);
+      if (targetItemIdx < 0 || entries[targetItemIdx].disabled) continue;
+      const curIdx = next.deviceState.overlay?.itemIndex ?? 0;
+      const stepsDown = (targetItemIdx - curIdx + entries.length) % entries.length;
+      for (let g = 0; g < stepsDown; g++) {
+        run({kind: "pad", control: "trackpad", direction: "down"});
+      }
+      run({kind: "press", control: "enter"});
+      if (next.deviceState.overlay?.editing) {
+        const choices = entries[targetItemIdx].choices ?? [];
+        for (let g = 0; g < choices.length && next.deviceState.overlay?.draftValue !== item.value; g++) {
+          run({kind: "pad", control: "trackpad", direction: "right"});
+        }
+        run({kind: "press", control: "enter"});
+      }
+    }
+    if (next.deviceState.overlay) run({kind: "press", control: "menu"});
+  }
+  session = next;
+  if (colorDepth !== undefined) colorDepthOverride = colorDepth;
+  drawChannel._paneCache?.clear();
+  persistSettingsAfterChange();
+  render();
+  if (wasOff && speakerEnabled) hardwareBuzzer.play("power-on");
+  if (statusText) $("validation-status").textContent = statusText;
+}
+
+$("btn-preset-smithy")?.addEventListener("click", () => {
+  applyLiveMenuDisplayChanges([
+    {category: "Display", entryId: "display.palette", settingKey: "palette", value: "Blue"},
+    {category: "Display", entryId: "display.colorBar", settingKey: "colorBar", value: "On"},
+    {category: "Display", entryId: "display.colors", settingKey: "colors", value: "16"},
+    {category: "Sounder", entryId: "sounder.whiteMarker", settingKey: "whiteMarker", value: "White"},
+    {category: "Sounder", entryId: "sounder.whiteLine", settingKey: "whiteLine", value: "Off"},
+  ], {
+    powerOnIfOff: true,
+    colorDepth: "64",
+    statusText: "Đã áp dụng cấu hình chuẩn Smithy: Nền Xanh (Blue) · Đáy trắng (White Marker) · 64 màu · Thanh màu BẬT.",
+  });
+});
+
+$("btn-preset-ship2016")?.addEventListener("click", () => {
+  applyLiveMenuDisplayChanges([
+    {category: "Display", entryId: "display.palette", settingKey: "palette", value: "White"},
+    {category: "Display", entryId: "display.colorBar", settingKey: "colorBar", value: "On"},
+    {category: "Display", entryId: "display.colors", settingKey: "colors", value: "16"},
+    {category: "Sounder", entryId: "sounder.whiteMarker", settingKey: "whiteMarker", value: "Off"},
+    {category: "Sounder", entryId: "sounder.whiteLine", settingKey: "whiteLine", value: "Edge"},
+  ], {
+    powerOnIfOff: true,
+    colorDepth: "64",
+    statusText: "Đã áp dụng cấu hình chuẩn Tàu 2016: Nền Trắng (White) · Viền Đáy Trắng (Edge) · 64 màu · Thanh màu BẬT.",
+  });
+});
+
+$("btn-preset-night")?.addEventListener("click", () => {
+  applyLiveMenuDisplayChanges([
+    {category: "Display", entryId: "display.palette", settingKey: "palette", value: "Black"},
+    {category: "Display", entryId: "display.colorBar", settingKey: "colorBar", value: "On"},
+    {category: "Display", entryId: "display.colors", settingKey: "colors", value: "16"},
+    {category: "Sounder", entryId: "sounder.whiteMarker", settingKey: "whiteMarker", value: "White"},
+    {category: "Sounder", entryId: "sounder.whiteLine", settingKey: "whiteLine", value: "Off"},
+  ], {
+    powerOnIfOff: true,
+    colorDepth: "64",
+    statusText: "Đã áp dụng cấu hình Ca Đêm: Nền Đen (Black) · Đáy trắng (White Marker) · 64 màu · Thanh màu BẬT.",
+  });
+});
+
+for (const chip of document.querySelectorAll("#display-color-presets-panel .color-chip[data-palette]")) {
+  chip.addEventListener("click", () => {
+    const target = chip.dataset.palette;
+    applyLiveMenuDisplayChanges([
+      {category: "Display", entryId: "display.palette", settingKey: "palette", value: target},
+    ], {
+      powerOnIfOff: true,
+      statusText: "Đã chuyển bảng màu nền sang: " + target + ".",
+    });
+  });
+}
+
+$("fcv-quick-white-marker")?.addEventListener("change", () => {
+  const value = $("fcv-quick-white-marker")?.value ?? "Off";
+  const changes = [
+    {category: "Sounder", entryId: "sounder.whiteMarker", settingKey: "whiteMarker", value},
+  ];
+  if (value !== "Off") {
+    changes.push({category: "Sounder", entryId: "sounder.whiteLine", settingKey: "whiteLine", value: "Off"});
+  }
+  applyLiveMenuDisplayChanges(changes, {
+    powerOnIfOff: true,
+    statusText: "Đã cập nhật Hiển thị đáy (White Marker): " + value + ".",
+  });
+});
+
+$("fcv-quick-color-depth")?.addEventListener("change", () => {
+  const chosen = $("fcv-quick-color-depth")?.value ?? "16";
+  const canonicalColors = chosen === "8" ? "8" : "16";
+  applyLiveMenuDisplayChanges([
+    {category: "Display", entryId: "display.colors", settingKey: "colors", value: canonicalColors},
+  ], {
+    powerOnIfOff: true,
+    colorDepth: chosen === "64" ? "64" : null,
+    statusText: "Đã chuyển độ phân giải màu sang " + chosen + " màu.",
+  });
+});
+
+$("btn-quick-color-bar")?.addEventListener("click", () => {
+  const nextVal = session.deviceState.settings.colorBar === "On" ? "Off" : "On";
+  applyLiveMenuDisplayChanges([
+    {category: "Display", entryId: "display.colorBar", settingKey: "colorBar", value: nextVal},
+  ], {
+    powerOnIfOff: true,
+    statusText: "Thanh màu (Color Bar): " + (nextVal === "On" ? "BẬT" : "TẮT") + ".",
+  });
 });
 
 // D15 fixtures are separate from FCV hardware and are never stored as

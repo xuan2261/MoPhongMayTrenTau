@@ -2,30 +2,31 @@
 
 This workspace develops a **training-only** collection of marine-instrument UI simulators. The target is to reproduce the operation sequences of a specific hardware model/controller/firmware, **not** to provide navigation, depth measurement or real-ship decision support.
 
-## FURUNO FCV-588 Standalone Simulator — v1.2.0 Realistic Marine Scenarios (`v1.2.0-fcv588`)
+## FURUNO FCV-588 Standalone Simulator — v1.3.0 Color Palette, White Bottom & 64-Color Fidelity (`v1.3.0-fcv588`)
 
-Sản phẩm mô phỏng độc lập **Máy Đo Sâu Dò Cá FURUNO FCV-588** đã hoàn thiện khép kín 100% (`65/65` tính năng theo ma trận kiểm chứng, `0 NOT_IMPLEMENTED`, profile `F1-public-reference-24`), tích hợp **Bộ tạo giả dữ liệu biển thực tế (06 kịch bản tình huống biển + tùy chỉnh trực tiếp độ sâu/cá/sóng/địa chất đáy/tốc độ/nhiệt độ)**, hỗ trợ **3 định dạng chạy độc lập 100% offline** (tải trực tiếp tại [GitHub Releases `v1.2.0-fcv588`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/v1.2.0-fcv588) hoặc tự đóng gói cục bộ):
+Sản phẩm mô phỏng độc lập **Máy Đo Sâu Dò Cá FURUNO FCV-588** đã hoàn thiện khép kín 100% (`65/65` tính năng theo ma trận kiểm chứng, `0 NOT_IMPLEMENTED`, profile `F1-public-reference-24`), tích hợp **Bộ tạo giả dữ liệu biển thực tế (06 kịch bản tình huống biển + tùy chỉnh trực tiếp)**, **bảng màu 64 màu mịn + Đáy trắng (White Bottom) + chuyển nền Xanh/Trắng/Đen/Đơn sắc/Đêm + Thanh màu (Color Bar) chuẩn thực tế**, hỗ trợ **3 định dạng chạy độc lập 100% offline** (tải trực tiếp tại [GitHub Releases `v1.3.0-fcv588`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/v1.3.0-fcv588) hoặc tự đóng gói cục bộ):
 
 | Định dạng phát hành | Tệp đích | Cách sử dụng |
 | --- | --- | --- |
-| **1. Windows Portable (`.exe` duy nhất)** | `FCV-588-Portable-1.2.0-win-x64.exe` | Tải về nhấp đúp chạy ngay trên Windows 10/11 (x64), không cần cài đặt hay Node.js, tích hợp biểu tượng FCV-588 riêng (`16–256 px`). |
-| **2. Bộ cài đặt Windows NSIS (`.exe`)** | `FCV-588-Setup-1.2.0-win-x64.exe` | Trình cài đặt chuẩn Windows, cho phép chọn thư mục cài và tự động tạo biểu tượng **FURUNO FCV-588 Simulator** ngoài Desktop & Start Menu. |
-| **3. Tệp đơn đa nền tảng (`.html`)** | `FCV-588-Standalone.html` | 1 tệp HTML duy nhất (~775 KB, khóa cứng CSP offline `connect-src 'none'`, nhúng trọn bộ ESM + CSS + SVG icon), mở trực tiếp qua `file://` trên Windows / macOS / Linux. |
+| **1. Windows Portable (`.exe` duy nhất)** | `FCV-588-Portable-1.3.0-win-x64.exe` | Tải về nhấp đúp chạy ngay trên Windows 10/11 (x64), không cần cài đặt hay Node.js, tích hợp biểu tượng FCV-588 riêng (`16–256 px`). |
+| **2. Bộ cài đặt Windows NSIS (`.exe`)** | `FCV-588-Setup-1.3.0-win-x64.exe` | Trình cài đặt chuẩn Windows, cho phép chọn thư mục cài và tự động tạo biểu tượng **FURUNO FCV-588 Simulator** ngoài Desktop & Start Menu. |
+| **3. Tệp đơn đa nền tảng (`.html`)** | `FCV-588-Standalone.html` | 1 tệp HTML duy nhất (~790 KB, khóa cứng CSP offline `connect-src 'none'`, nhúng trọn bộ ESM + CSS + SVG icon), mở trực tiếp qua `file://` trên Windows / macOS / Linux. |
 
 ### Chạy nhanh & Đóng gói trên máy cục bộ
 
 - **Windows (nhấp đúp 1 chạm):**
   - `Chay-FCV588.bat` — Tự mở cửa sổ ứng dụng FCV-588 độc lập (hỗ trợ cả đường dẫn chứa dấu cách, tự biên dịch `dist\FCV-588-Standalone.html` nếu chưa có).
-  - `DongGoi-BoCai-FCV588.bat` — Tự đóng gói trọn bộ `FCV-588-Standalone.html` + `FCV-588-Portable-1.2.0-win-x64.exe` + `FCV-588-Setup-1.2.0-win-x64.exe`.
+  - `DongGoi-BoCai-FCV588.bat` — Tự đóng gói trọn bộ `FCV-588-Standalone.html` + `FCV-588-Portable-1.3.0-win-x64.exe` + `FCV-588-Setup-1.3.0-win-x64.exe`.
 - **Dòng lệnh đa nền tảng (Node.js 22+):**
   ```bash
-  npm run build:standalone   # Xuất dist/FCV-588-Standalone.html (~775 KB)
+  npm run build:standalone   # Xuất dist/FCV-588-Standalone.html (~790 KB)
   npm start                  # Chạy máy chủ huấn luyện cục bộ tại http://127.0.0.1:4173
   npm run check              # Kiểm tra cú pháp + chạy toàn bộ bộ kiểm thử Node
   ```
 
-### Điểm nổi bật của bản hoàn thiện FCV-588 v1.2.0
+### Điểm nổi bật của bản hoàn thiện FCV-588 v1.3.0
 
+- **Bảng màu, Đáy trắng (`White Bottom`), 64 màu & Thanh màu chuẩn thực tế (Ảnh tàu 2016 & Video hướng dẫn Smithy):** Hỗ trợ đầy đủ 5 màu nền (`Xanh / Trắng / Đen / Đơn sắc / Đêm`), độ phân giải màu `8 / 16 / 64 màu` mịn liên tục (không pha hồng khi bật Đáy trắng), lõi đáy hiển thị trắng sắc nét (`White Marker: White`) nổi bật trên nền xanh dương cùng Thanh màu (`Color Bar`) có viền tương phản hiển thị rõ thứ tự mật độ **Trắng/Đỏ đậm → Đỏ → Cam → Vàng → Xanh lá → Xanh dương**; tích hợp Preset chuyển 1 chạm trong D15 (`Chuẩn Smithy`, `Chuẩn Tàu 2016`, `Ca Đêm`) song song với thao tác Menu vật lý trên mặt máy.
 - **Bộ tạo giả dữ liệu biển thực tế & 06 kịch bản chuyên đề (D15 > Fixture / Kịch bản):** Bao gồm kịch bản chuẩn mặc định, *Luồng cảng Vũng Tàu cạn dần (`28 → 7.5 m`, phản xạ đáy bậc 2)*, *Rạn đá san hô gồ ghề (`65 ↔ 14 m`, cá rạn `35–85 cm`)*, *Ngư trường ven bờ (vòm cá cong 50/200 kHz, tầng nhảy nhiệt `22 m`)*, *Sườn thềm lục địa biển sâu (`95 → 225 m`)* và *Sóng gió cấp 5–6 (nhiễu mặt biển & xung thủy âm)*; đi kèm bảng tinh chỉnh trực tiếp độ sâu/độ gồ ghề/mật độ cá/sóng gió/loại đáy/tốc độ/nhiệt độ và nút 1 chạm **"Bật đủ dữ liệu tàu & đầu dò thực tế"**.
 - **Mặt máy & LCD chuẩn sát máy thật (`zoom2.jpg` / `giaoDien.jpg`):** Viền đen `FURUNO`, 12 phím/núm vật lý có đèn nền giảm theo `BRILL 0–9`, đếm ngược `3..2..1` trực tiếp trên LCD khi giữ tắt nguồn, thanh `GAIN / AUTO OFFSET` tạm trên LCD khi xoay núm `GAIN`, `ACCU-FISH` biểu tượng cá xanh viền đen + chữ số cm đỏ rõ nét trên cả nền Trắng & Xanh, `White Line: Edge` (`Bien`) khóa chặt địa hình đáy trên mọi tốc độ kéo hình, `A-Scope` cột màu riêng không đè thước độ sâu, và `Bottom Discrimination` cuộn lịch sử 16 cột địa chất đáy động (`Bun / Cat / Soi / Da`).
 - **Song ngữ Việt – Anh triệt để 100% (`D04 Tieng Viet` & `English`):** Việt hóa toàn diện 5 nhóm Menu chính, mọi menu con, dải báo động LCD, phân loại đáy, hộp dữ liệu phụ, `Diagnostics` tự kiểm tra (`§3.7`), `GAIN`, `MODE`, `RANGE` kèm chu trình khởi động lại 4 nhịp độc lập không treo khi tạm dừng.

@@ -14,10 +14,31 @@ const hash01=(x,y,salt)=>{
 };
 function coherentBottom(frame){
   const {columns,rows,pixels}=frame;
+  const startDepthM=frame.startDepthM??0;
+  // Prefer per-column authored seabed provenance when supplied so undulating
+  // hills, reefs and slopes keep a 100% continuous seabed core (e.g. White Bottom).
+  if(Array.isArray(frame.columnBottoms) && frame.columnBottoms.length===columns){
+    const limit=Math.max(2,Math.min(14,Math.ceil(6/frame.rangeM*(rows-1))));
+    const candidates=new Int32Array(columns).fill(-1);
+    let count=0;
+    for(let x=0;x<columns;x++){
+      const sample=frame.columnBottoms[x];
+      if(sample?.present!==true || !Number.isFinite(sample.depthM))continue;
+      const frac=(sample.depthM-startDepthM)/frame.rangeM;
+      if(frac<0||frac>1)continue;
+      const colExpectedY=Math.round(frac*(rows-1));
+      let hit=-1;
+      for(let y=Math.min(rows-2,colExpectedY+limit);y>=Math.max(0,colExpectedY-limit);y--){
+        if(pixels[y*columns+x]>=90){hit=y;break;}
+      }
+      if(hit>=0){candidates[x]=hit;count++;}
+    }
+    if(count>=Math.ceil(columns*.5))return candidates;
+  }
   // A broad school is not the seabed: anchor to typed synthetic bottom depth.
   const observed=frame.bottomDepthM;
   if(!Number.isFinite(observed))return null;
-  const fraction=(observed-(frame.startDepthM??0))/frame.rangeM;
+  const fraction=(observed-startDepthM)/frame.rangeM;
   if(fraction<0||fraction>1)return null;
   const expectedY=Math.round(fraction*(rows-1));
   const limit=Math.max(2,Math.min(16,Math.ceil(8/frame.rangeM*(rows-1))));
@@ -65,7 +86,7 @@ export function rasterizeFcvEcho(frame,palette,options={}){
   if(!Number.isFinite(frame.rangeM)||frame.rangeM<=0||
     !Number.isFinite(frame.startDepthM??0))
     throw new RangeError("invalid synthetic depth range");
-  if(!Array.isArray(palette)||![8,16].includes(palette.length)||
+  if(!Array.isArray(palette)||![8,16,64].includes(palette.length)||
     palette.some(c=>!Array.isArray(c)||c.length!==3||
       c.some(v=>!Number.isInteger(v)||v<0||v>255)))
     throw new TypeError("invalid original classroom color palette");
@@ -95,6 +116,7 @@ export function rasterizeFcvEcho(frame,palette,options={}){
   const band=lf?Math.min(11,frame.rangeM*.5):
     hf?Math.min(2.5,frame.rangeM*.18):0;
   const drawn=(bottom!==null || deepBottomActive) && attenuate>0;
+  const ditherAmp=palette.length>=64?5:18;
   for(let py=0;py<height;py++){
     const sy0=(py+.5)/sy-.5;
     const depth=startDepthM+
@@ -107,12 +129,13 @@ export function rasterizeFcvEcho(frame,palette,options={}){
       let intensity=bilinear(frame,sx0,sy0);
       const anchor=bottom?.[srcX]??-1;
       if(anchor>=0){
-        // Echo core and weaker, colored signal beneath the authored bottom.
+        // Echo core reaches strongest band (enabling crisp Dark Red or White Marker seabed crust)
+        // followed by a multi-layered weaker colored sub-bottom hardness tail.
         const d=sy0-anchor;
-        if(d>=-.85 && d<=.18)
-          intensity=Math.max(intensity,200*(1-.28*Math.abs(d)));
-        if(d>.18 && d<3.1)
-          intensity=Math.max(intensity,135*(1-(d-.18)/2.92));
+        if(d>=-.95 && d<=.42)
+          intensity=Math.max(intensity,253*(1-.08*Math.abs(d)));
+        if(d>.42 && d<3.4)
+          intensity=Math.max(intensity,215*(1-(d-.42)/2.98));
       }
       if(surface && !options.zeroLineRejector && (anchor>=0 || deepBottomActive)){
         const patch=hash01(Math.floor(px/5),Math.floor(py/5),lf?50:200);
@@ -126,12 +149,14 @@ export function rasterizeFcvEcho(frame,palette,options={}){
         }
       }
       // Original dither avoids large nearest-neighbor blocks yet preserves
-      // the 8/16 independently authored operator palette entries.
+      // the 8/16/64 independently authored operator palette entries.
       if(intensity>0)
-        intensity+=((hash01(px,py,frame.frequencyKhz??0)-.5)*18);
+        intensity+=((hash01(px,py,frame.frequencyKhz??0)-.5)*ditherAmp);
       const value=clamp(Math.round(intensity),0,255);
-      const color=palette[Math.min(palette.length-1,
-        Math.floor(value/256*palette.length))];
+      const idx=palette.length>=64
+        ?(value<28?0:Math.min(palette.length-1,1+Math.floor((value-28)/(256-28)*(palette.length-1))))
+        :Math.min(palette.length-1,Math.floor(value/256*palette.length));
+      const color=palette[idx];
       const j=(py*width+px)*4;
       data[j]=color[0];data[j+1]=color[1];data[j+2]=color[2];data[j+3]=255;
     }

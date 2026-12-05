@@ -250,14 +250,14 @@ export function shouldShowFcvGlobalDepth(mode,navBoxes=[]){
 /** One vertical strong-to-weak legend, using ONLY our existing RGB palette.
  * Placement follows qualitative gallery evidence; dimensions are original.
  */
-export function projectFcvEchoLegend(state,{width=480,height=640,xOffset=0}={}){
+export function projectFcvEchoLegend(state,{width=480,height=640,xOffset=0,colorDepth=null}={}){
   if(!Number.isFinite(width) || width<=0 || !Number.isFinite(height) || height<=0 ||
       !Number.isFinite(xOffset) || xOffset<0 || xOffset+11*width/480>width){
     throw new RangeError("invalid original echo legend bounds");
   }
   if(state.power!=="on" || state.overlay?.kind==="lcd-test" ||
       !shouldRenderFcvSonar(state) || state.settings?.colorBar!=="On")return null;
-  const palette=getFcvDisplayPalette(state.settings);
+  const palette=getFcvDisplayPalette(colorDepth?{...state.settings,colors:colorDepth}:state.settings);
   const x=xOffset+3*width/480,y=64*height/640;
   const bandWidth=8*width/480,bandHeight=160*height/640/palette.length;
   return {sourceClass:"ORIGINAL_TRAINING_ARTWORK",orientation:"vertical",

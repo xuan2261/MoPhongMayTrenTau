@@ -33,6 +33,34 @@ export function getFcvDisplayPalette(settings={}){
   // actual installed v2.01+ palette or copy proprietary firmware colors.
   if(settings.whiteMarker==="White")base[7]=[246,248,246];
   else if(settings.whiteMarker==="Gray")base[7]=[151,160,166];
+  if(settings.colors==="64"){
+    const hasMarker=settings.whiteMarker==="White" || settings.whiteMarker==="Gray";
+    const result=[base[0]];
+    if(hasMarker){
+      // 58 smooth echo steps (Blue -> Green -> Yellow -> Orange -> Red) + 5 crisp top White/Gray seabed marker levels
+      const stops=base.slice(1,7);
+      const gradSteps=58;
+      for(let i=0;i<gradSteps;i++){
+        const pos=i/(gradSteps-1)*(stops.length-1);
+        const lo=Math.floor(pos);
+        const hi=Math.min(stops.length-1,lo+1);
+        const t=pos-lo;
+        result.push(stops[lo].map((c,k)=>Math.round(c*(1-t)+stops[hi][k]*t)));
+      }
+      for(let i=0;i<5;i++)result.push([...base[7]]);
+    }else{
+      const stops=base.slice(1);
+      const gradSteps=63;
+      for(let i=0;i<gradSteps;i++){
+        const pos=i/(gradSteps-1)*(stops.length-1);
+        const lo=Math.floor(pos);
+        const hi=Math.min(stops.length-1,lo+1);
+        const t=pos-lo;
+        result.push(stops[lo].map((c,k)=>Math.round(c*(1-t)+stops[hi][k]*t)));
+      }
+    }
+    return result;
+  }
   if(settings.colors!=="16")return base;
   const result=[];
   for(let i=0;i<base.length;i++){

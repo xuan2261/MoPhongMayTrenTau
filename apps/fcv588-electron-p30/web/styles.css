@@ -736,3 +736,27 @@ kbd { background: #1c3443; border: 1px solid #4d7082; box-shadow: inset 0 -1px 0
 .archive-timeline-controls button {font-size:11px; padding:5px 7px; min-height:36px;}
 .archive-timeline-panel canvas {display:block; max-width:100%; width:100%; height:auto;
   image-rendering:pixelated; background:#06182b; border:1px solid #557082;}
+
+/* D15 Display Palette / White Bottom / 64-Color quick switcher (outside OEM face). */
+.display-color-presets-panel { display:grid; gap:8px; margin-bottom:14px; padding:10px;
+  border:1px solid #355868; border-radius:9px; background:#0b1f2c; min-width:0; }
+.display-color-presets-panel label, .color-control-label { font-size:12px; color:#d2ebf2; display:block; }
+.display-color-presets-panel select { width:100%; min-height:40px; padding:7px 8px;
+  border:1px solid #456d82; border-radius:7px; background:#091722; color:#eef7fb; font-size:12px; }
+.display-color-presets-panel code { font-size:11px; color:#9de0ff; background:#071520; padding:1px 4px; border-radius:4px; }
+.color-preset-stack { display:grid; gap:6px; }
+.color-control-group { display:grid; gap:5px; }
+.color-chip-row { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+.lesson-panel .color-chip, .color-chip { width:100%; min-width:0; min-height:36px; margin:0; padding:6px 6px;
+  font-size:11.5px; border:1px solid #426980; border-radius:6px; background:#0c2334; color:#e3f3fa; cursor:pointer; }
+.lesson-panel .color-chip[aria-pressed="true"], .color-chip[aria-pressed="true"] { border-color:#6ed0ff; background:#14496d; color:#ffffff; font-weight:700;
+  box-shadow:0 0 0 1px rgba(110,208,255,0.45); }
+.lesson-panel .color-preset-stack button { margin:0; }
+.color-control-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; min-width:0; }
+#color-preset-status { margin:2px 0 0; padding:6px 8px; border-radius:6px;
+  background:#071520; border:1px solid #264354; color:#bce4f5; font-size:11.5px; line-height:1.45; }
+@media (max-width: 700px) {
+  .color-control-grid { grid-template-columns:1fr; }
+  .display-color-presets-panel select, .color-chip { min-height:44px; }
+}
+
