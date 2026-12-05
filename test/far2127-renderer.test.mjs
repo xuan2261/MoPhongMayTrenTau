@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   SXGA_WIDTH,
@@ -50,7 +51,7 @@ import {
 } from "../src/core/device-runtime.mjs";
 import { auditPublicRuntimeAssets } from "../tools/verify_public_runtime_assets.mjs";
 
-const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ADAPTERS = [FAR2127_ADAPTER];
 
 /* ========================================================================== *

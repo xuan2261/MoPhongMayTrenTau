@@ -83,7 +83,7 @@ jobs:
           node tools/build_far2127_standalone.mjs
 
       - name: Syntax & Node test suite
-        run: npm run check
+        run: npm run syntax && npm test -- --test-concurrency=1
 
       - name: MDC-2060 opaque-box E2E suite (Tiers 1–4)
         run: npm run test:e2e:mdc2060

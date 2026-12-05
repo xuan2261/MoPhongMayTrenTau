@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import {
   stableSerialize,
@@ -180,7 +181,7 @@ test("1. Frozen FAR2127_ADAPTER contract, canonical initial state & pure source 
   snapshotEventData(probe, { freeze: true });
 
   // Verify strict isolation and zero banned APIs across src/devices/far2127/{model,adapter,lessons}.mjs
-  const rootDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   for (const rel of [
     "src/devices/far2127/model.mjs",
     "src/devices/far2127/adapter.mjs",
