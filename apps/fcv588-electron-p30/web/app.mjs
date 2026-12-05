@@ -760,10 +760,9 @@ function renderScreen() {
   const screenTopEl=$("screen-top");
   delete screenTopEl.dataset.scope;
   screenTopEl.hidden=Boolean(testPattern);
-  // Reset the independently painted DEMO element BEFORE the LCD Test early
-  // return, otherwise its previous frame could cover the solid test pixels.
-  $("demo-indicator").hidden=state.power!=="on" || !state.demoOn ||
-    Boolean(testPattern);
+  // Keep the LCD free of a [DEMO] watermark so the display matches real FCV-588 hardware
+  // (training-only disclaimers remain outside the bezel). Always hidden before LCD Test too.
+  $("demo-indicator").hidden=true;
   $("depth-display").parentElement.hidden = state.power !== "on" || Boolean(testPattern);
   $("depth-display").parentElement.dataset.size=state.settings.depthSize??"Medium";
   const testStatus=$("lcd-test-status");

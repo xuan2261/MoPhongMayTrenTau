@@ -19,12 +19,13 @@ const fake=()=>({
     speedKn:5,temperatureC:22.3}
 });
 
-test("V34 presentation: source-backed [DEMO] moves to device LCD bottom-right, not the header",async()=>{
+test("V34 presentation: LCD omits synthetic [DEMO] watermark to match physical FCV-588 hardware",async()=>{
   const [html,app,css]=await Promise.all([
     read("../web/index.html"),read("../web/app.mjs"),read("../web/styles.css")]);
-  assert.match(html,/id="demo-indicator" class="demo-indicator" hidden>\[DEMO\]/);
-  assert.match(css,/\.demo-indicator\s*\{[^}]*right:\s*7px;\s*bottom:\s*5px;/);
-  assert.match(app,/demo-indicator"\)\.hidden=state\.power!=="on" \|\| !state\.demoOn/);
+  assert.match(html,/id="demo-indicator" class="demo-indicator" hidden><\/div>/);
+  assert.doesNotMatch(html,/id="demo-indicator"[^>]*>\[DEMO\]/);
+  assert.match(css,/\.demo-indicator\s*\{[^}]*display:\s*none;/);
+  assert.match(app,/\$\("demo-indicator"\)\.hidden=true;/);
   assert.doesNotMatch(app,/\(state\.demoOn \? "\[DEMO\]\s*"/,
     "operator header must no longer invent placement");
 });
@@ -143,12 +144,12 @@ test("V34 presentation: synthetic TIME TO GO is external teaching estimate, not 
     guide.help.match(/\d\d:\d\d \(SIM EST\)/)[0]),"NO DATA");
 });
 
-test("V34 presentation: early LCD-test return clears the separate DEMO painter",async()=>{
+test("V34 presentation: early LCD-test return keeps DEMO indicator hidden",async()=>{
   const app=await read("../web/app.mjs");
-  const demo=app.indexOf('$("demo-indicator").hidden=state.power!=="on"');
+  const demo=app.indexOf('$("demo-indicator").hidden=true;');
   const exit=app.indexOf("if(testPattern){",demo);
   assert.ok(demo>0 && exit>demo,
-    "must hide [DEMO] before solid diagnostic pixels are painted");
+    "must keep #demo-indicator hidden before solid diagnostic pixels are painted");
   assert.match(app,/title.textContent = "POWER";\s*\/\/ Shutdown has not committed/);
   assert.match(app,/for\(const \[surface\] of quickSurfaces\)\$\(surface\)\.hidden=!active/);
 });

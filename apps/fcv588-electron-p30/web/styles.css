@@ -150,16 +150,12 @@ h1 span { color: #86a9bc; font-weight: 350; }
 .screen-top[data-scope="nav-sonar"] { left: 66.6667%; right: 0; padding: 3px 6px 4px 8px; justify-content: flex-start; border-left: 1px solid #061b5c; }
 .screen-top[data-scope="nav-sonar"] .screen-top-left { color: #fffbe6; }
 .screen-top:empty { background: transparent; border-bottom: 0; box-shadow: none; padding: 0; }
-.lcd:has(#demo-indicator:not([hidden])) .screen-top:not(:empty) { padding-right: clamp(56px, 17.5cqw, 74px); }
 .screen-top[hidden] { display: none; }
 .demo-indicator { position: absolute; right: 7px; bottom: 5px; z-index: 1;
   pointer-events: none; color: var(--fcv-lcd-foreground, #fff);
   text-shadow: 1px 1px var(--fcv-lcd-shadow, #061724);
-  font: 700 clamp(9px, 3.33cqw, 13px) Consolas, monospace; }
-.lcd > #demo-indicator { top: 4px; right: 7px; bottom: auto; z-index: 2;
-  padding: 1px 4px; border-radius: 2px; color: #fffbe6;
-  text-shadow: 1px 1px 0 #04103a;
-  background: rgba(9, 37, 122, 0.9); }
+  font: 700 clamp(9px, 3.33cqw, 13px) Consolas, monospace; display: none; }
+.lcd > #demo-indicator { top: 4px; right: 7px; bottom: auto; z-index: 2; display: none; }
 .demo-indicator[hidden], .lcd > #demo-indicator[hidden] { display: none; }
 .depth-indicator {
   position: absolute; left: 8px; bottom: var(--depth-bottom, 6px); z-index: 1;
