@@ -45,6 +45,8 @@ Sản phẩm mô phỏng độc lập **Máy Đo Sâu Dò Cá FURUNO FCV-588** �
 - **Âm thanh phần cứng Web Audio Buzzer (`Loa máy: BẬT / TẮT`):** Tái tạo tiếng *pip* bật/tắt nguồn, phân biệt rõ `He thong > Tieng Phim: Tat` (click cơ học) với `Bat` (tiếng *bíp* piezo `2420 Hz`), nấc xoay núm cơ học và **03 giai điệu còi báo động riêng biệt `Sound1 / Sound2 / Sound3`** tắt còi ngay khi nhấn phím hoặc xoay núm (`§1.18`).
 - **Không gian làm việc ổn định tuyệt đối (`0.00px` CLS):** Thanh trạng thái nguồn neo cố định bên dưới chân đế máy; hỗ trợ `Tập trung vào máy`, `Toàn màn hình (F11)` đồng bộ trình duyệt & Electron `.exe`, Lưu/Nạp cấu hình `.json` tức thời ngay cả khi máy đang bật, và Xuất/Phát lại phiên Replay tất định cho mọi kịch bản.
 
+- **Hồ sơ dự thi Hội thi Mô hình học cụ 2026 & Tài liệu Hướng dẫn sử dụng chi tiết (`v1.3.0`):** Trọn bộ **04 tệp `.docx` chuẩn form** kèm **15 ảnh minh họa thực tế** đặt tại [`docs/ho-so-du-thi-fcv588-2026/`](docs/ho-so-du-thi-fcv588-2026/README.md) (Phiếu đăng ký, Phụ lục I – Báo cáo tổng hợp, Phụ lục III – Thuyết minh sản phẩm 07 hình, và Tài liệu Hướng dẫn sử dụng 09 chương – 08 hình).
+
 > **Lưu ý an toàn bắt buộc:** Phần mềm chỉ phục vụ huấn luyện và giảng dạy mô phỏng độc lập (`TRAINING ONLY`), không kết nối đầu dò/GPS/NMEA thực tế và tuyệt đối không dùng để dẫn tàu.
 
 ## KODEN MDC-2060 Marine Radar Simulator — Public Reference (MRD-104 / RB717A)
