@@ -32,6 +32,8 @@ const inside = (root, target) => {
 const hasDotOrEmptySegment = relPath =>
   relPath.split(/[\\/]/).some(segment => segment === "" || segment.startsWith("."));
 
+const ALLOWED_HOST_RE = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/i;
+
 const server = http.createServer(async (req, res) => {
   res.setHeader("Content-Security-Policy",
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'");
@@ -39,7 +41,13 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("Permissions-Policy",
     "geolocation=(), microphone=(), camera=(), usb=(), serial=(), bluetooth=()");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
   res.setHeader("Cache-Control", "no-store");
+  if (req.headers.host !== undefined && !ALLOWED_HOST_RE.test(String(req.headers.host))) {
+    res.writeHead(421); res.end("Misdirected Request"); return;
+  }
   if (!["GET", "HEAD"].includes(req.method)) {
     res.writeHead(405); res.end("Method not allowed"); return;
   }
@@ -52,6 +60,8 @@ const server = http.createServer(async (req, res) => {
       base = WEB; requestPath = "index.html";
     } else if (decoded === "/mdc2060" || decoded === "/mdc2060/") {
       base = WEB; requestPath = "mdc2060/index.html";
+    } else if (decoded === "/far2127" || decoded === "/far2127/") {
+      base = WEB; requestPath = "far2127/index.html";
     } else if (decoded.startsWith("/web/")) {
       base = WEB; requestPath = decoded.slice(5);
     } else if (decoded.startsWith("/src/")) {

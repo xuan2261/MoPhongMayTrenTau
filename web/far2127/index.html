@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>MoPhongMayTrenTau | FURUNO FAR-2127 Public Reference</title>
+  <link rel="icon" type="image/svg+xml" href="/web/favicon.svg">
+  <link rel="stylesheet" href="/web/far2127/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="masthead">
+      <div class="identity">
+        <span class="mark" aria-hidden="true">R</span>
+        <strong>MoPhongMayTrenTau</strong>
+      </div>
+      <div class="public-reference-banner" role="note" lang="en">PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY</div>
+    </header>
+
+    <main>
+      <div class="top-control-bar">
+        <div class="heading">
+          <h1 lang="en">FURUNO FAR-2127 <span>Marine Radar Training Console</span></h1>
+          <p class="subtitle" id="app-subtitle">MU-201CR 20.1" SXGA 1280×1024 · RPU-013 · RTR-079 25 kW X-Band · RCU-014 / RCU-015</p>
+        </div>
+        <div id="workspace-toolbar" class="workspace-toolbar" role="toolbar" aria-label="Công cụ không gian làm việc">
+          <button type="button" id="device-focus-toggle" data-focus-toggle class="workspace-action-btn" aria-pressed="false">Tập trung Radar</button>
+          <button type="button" id="btn-rcu-switch" data-control="rcu_switch" class="workspace-action-btn" aria-pressed="false">RCU-014 / RCU-015</button>
+          <button type="button" id="btn-audio-toggle" class="workspace-action-btn" aria-pressed="true">Loa máy (Buzzer): BẬT</button>
+          <button type="button" id="btn-fullscreen" class="workspace-action-btn" aria-pressed="false">Toàn màn hình</button>
+          <button type="button" id="btn-lang-toggle" data-action="toggle-lang" class="workspace-action-btn" aria-pressed="false">VI / EN</button>
+        </div>
+      </div>
+
+      <section class="workbench" id="workbench" data-focus-mode="false">
+        <p class="mobile-training-note" id="mobile-training-note">Khuyến nghị màn hình ngang ≥1280px để thao tác MU-201CR SXGA và bàn phím RCU-014/015 đầy đủ.</p>
+
+        <div class="console-column">
+          <div class="device-frame" data-panel-reference="FAR2127_MU201CR_RCU014_015_PUBLIC_REFERENCE">
+            <div class="equipment">
+              <div class="display-housing" aria-label="MU-201CR 20.1 inch SXGA Radar Display">
+                <div class="bezel-header">
+                  <span class="oem-badge" lang="en">FURUNO</span>
+                  <span class="model-badge" lang="en">FAR-2127</span>
+                  <span class="spec-badge" lang="en">MU-201CR · RPU-013 · RTR-079 25kW X-BAND</span>
+                </div>
+                <div id="lcd" class="lcd" role="group" aria-label="MU-201CR SXGA PPI Display" data-power-state="off" data-menu-open="false">
+                  <canvas id="ppi-canvas" width="1280" height="1024" role="img" aria-label="FURUNO FAR-2127 MU-201CR SXGA Radar Display"></canvas>
+                  <div id="off-screen" class="off-screen" data-off-screen="true" aria-hidden="false">
+                    <div class="off-screen-card">
+                      <p class="off-brand" lang="en">FURUNO FAR-2127</p>
+                      <p class="off-unit" lang="en">MU-201CR · RPU-013 · RTR-079</p>
+                      <p class="off-state" id="off-screen-state">POWER OFF / ĐANG TẮT</p>
+                      <p class="off-hint" id="off-screen-hint">Nhấn nút POWER trên bàn điều khiển RCU-014/RCU-015 để khởi động radar.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="rcu-deck" class="rcu-deck" data-rcu="RCU-014" data-rcu-variant="RCU-014" aria-label="RCU-014 / RCU-015 Control Deck">
+                <div class="rcu-header">
+                  <span id="rcu-title" class="rcu-title">BÀN ĐIỀU KHIỂN ĐẦY ĐỦ RCU-014</span>
+                  <span id="rcu-mode-pill" class="rcu-mode-pill" lang="en">RCU-014</span>
+                </div>
+
+                <!-- Shared Core Watch Keys, F1-F4 & Trackball Module (ALWAYS visible on BOTH RCU-014 and RCU-015) -->
+                <div class="rcu-shared-zone">
+                  <div class="rcu-core-keys">
+                    <div class="power-guard">
+                      <button type="button" id="btn-power" class="hardware-key power-button" data-control="power" aria-label="POWER (Hold 3s to turn OFF)">
+                        <span class="key-cap">POWER</span>
+                        <span class="key-sub" id="lbl-power-sub">HOLD 3s OFF</span>
+                      </button>
+                    </div>
+                    <button type="button" id="btn-stby-tx" class="hardware-key stby-tx-btn" data-control="stby_tx" aria-label="STBY TX">
+                      <span id="tx-led" class="tx-led" data-state="off" aria-hidden="true"></span>
+                      <span class="key-cap">STBY TX</span>
+                    </button>
+                    <button type="button" id="btn-alarm-ack" class="hardware-key ack-btn" data-control="alarm_ack" data-alarm="false" aria-label="ALARM ACK">
+                      <span class="key-cap">ALARM ACK</span>
+                    </button>
+                    <div class="range-rocker" role="group" aria-label="Range Scale">
+                      <button type="button" id="btn-range-minus" class="hardware-key range-btn" data-control="range_minus" aria-label="RANGE -">RANGE −</button>
+                      <button type="button" id="btn-range-plus" class="hardware-key range-btn" data-control="range_plus" aria-label="RANGE +">RANGE +</button>
+                    </div>
+                    <button type="button" id="btn-menu" class="hardware-key menu-btn" data-control="menu" aria-label="MENU">MENU</button>
+                  </div>
+
+                  <div class="rcu-fkey-row" role="group" aria-label="Programmable Function Keys F1 to F4">
+                    <button type="button" id="btn-f1" class="hardware-key fkey-btn" data-control="f1"><span class="key-cap">F1</span><span id="f1-cue" class="key-sub">EBL OFF</span></button>
+                    <button type="button" id="btn-f2" class="hardware-key fkey-btn" data-control="f2"><span class="key-cap">F2</span><span id="f2-cue" class="key-sub">OFF CTR</span></button>
+                    <button type="button" id="btn-f3" class="hardware-key fkey-btn" data-control="f3"><span class="key-cap">F3</span><span id="f3-cue" class="key-sub">TRAILS</span></button>
+                    <button type="button" id="btn-f4" class="hardware-key fkey-btn" data-control="f4"><span class="key-cap">F4</span><span id="f4-cue" class="key-sub">TRIAL</span></button>
+                  </div>
+
+                  <div class="trackball-module" aria-label="Trackball Module">
+                    <div class="tb-buttons">
+                      <button type="button" id="btn-tb-left" class="hardware-key tb-btn" data-control="tb_left" aria-label="Trackball LEFT">LEFT</button>
+                      <button type="button" id="btn-tb-wheel-push" class="hardware-key tb-btn tb-wheel-btn" data-control="tb_wheel_push" aria-label="Trackball WHEEL (Scroll or Push)">WHEEL</button>
+                      <button type="button" id="btn-tb-right" class="hardware-key tb-btn" data-control="tb_right" aria-label="Trackball RIGHT">RIGHT</button>
+                    </div>
+                    <div class="tb-surface-row">
+                      <div id="trackball-ball" class="trackball-ball" data-control="trackball" tabindex="0" role="application" aria-label="Trackball 2D Pointer (Drag or Arrow Keys)">
+                        <span class="tb-gloss" aria-hidden="true"></span>
+                      </div>
+                      <div class="cursor-pad" role="group" aria-label="Cursor Directional Pad">
+                        <button type="button" id="pad-up" class="hardware-key pad-btn pad-up" data-control="cursor_pad" data-direction="up" aria-label="Cursor Up">▲</button>
+                        <button type="button" id="pad-left" class="hardware-key pad-btn pad-left" data-control="cursor_pad" data-direction="left" aria-label="Cursor Left">◀</button>
+                        <button type="button" id="pad-right" class="hardware-key pad-btn pad-right" data-control="cursor_pad" data-direction="right" aria-label="Cursor Right">▶</button>
+                        <button type="button" id="pad-down" class="hardware-key pad-btn pad-down" data-control="cursor_pad" data-direction="down" aria-label="Cursor Down">▼</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- RCU-014 Full Keyboard & 6 Dedicated Rotary Knobs (+ Tune) — hidden in RCU-015 -->
+                <div id="rcu014-only-panel" class="rcu014-only" data-rcu-only="RCU-014">
+                  <div class="rotary-bank" role="group" aria-label="RCU-014 Dedicated Rotary Controls">
+                    <div class="knob-cell">
+                      <div class="knob-head">
+                        <label for="knob-gain" class="knob-label">GAIN</label>
+                        <span id="badge-gain" class="knob-badge">55</span>
+                      </div>
+                      <input type="range" id="knob-gain" class="knob-slider" data-control="gain" name="gain" min="0" max="100" step="1" value="55" aria-label="GAIN">
+                      <div class="knob-actions">
+                        <button type="button" class="knob-step-btn" data-step-control="gain" data-step="-1" aria-label="GAIN minus">−</button>
+                        <button type="button" class="knob-push-btn" data-push-control="gain" aria-label="GAIN nominal 55">NOM</button>
+                        <button type="button" class="knob-step-btn" data-step-control="gain" data-step="1" aria-label="GAIN plus">+</button>
+                      </div>
+                    </div>
+
+                    <div class="knob-cell">
+                      <div class="knob-head">
+                        <label for="knob-ac-sea" class="knob-label">A/C SEA</label>
+                        <span id="badge-ac-sea" class="knob-badge">0 MAN</span>
+                      </div>
+                      <input type="range" id="knob-ac-sea" class="knob-slider" data-control="ac_sea" name="ac_sea" min="0" max="100" step="1" value="0" aria-label="A/C SEA">
+                      <div class="knob-actions">
+                        <button type="button" class="knob-step-btn" data-step-control="ac_sea" data-step="-1" aria-label="A/C SEA minus">−</button>
+                        <button type="button" class="knob-push-btn" data-push-control="ac_sea" aria-label="A/C SEA Auto/Man">AUTO</button>
+                        <button type="button" class="knob-step-btn" data-step-control="ac_sea" data-step="1" aria-label="A/C SEA plus">+</button>
+                      </div>
+                    </div>
+
+                    <div class="knob-cell">
+                      <div class="knob-head">
+                        <label for="knob-ac-rain" class="knob-label">A/C RAIN</label>
+                        <span id="badge-ac-rain" class="knob-badge">0 MAN</span>
+                      </div>
+                      <input type="range" id="knob-ac-rain" class="knob-slider" data-control="ac_rain" name="ac_rain" min="0" max="100" step="1" value="0" aria-label="A/C RAIN">
+                      <div class="knob-actions">
+                        <button type="button" class="knob-step-btn" data-step-control="ac_rain" data-step="-1" aria-label="A/C RAIN minus">−</button>
+                        <button type="button" class="knob-push-btn" data-push-control="ac_rain" aria-label="A/C RAIN Auto/Man">AUTO</button>
+                        <button type="button" class="knob-step-btn" data-step-control="ac_rain" data-step="1" aria-label="A/C RAIN plus">+</button>
+                      </div>
+                    </div>
+
+                    <div class="knob-cell">
+                      <div class="knob-head">
+                        <label for="knob-ebl" class="knob-label">EBL</label>
+                        <span id="badge-ebl" class="knob-badge">1:000°</span>
+                      </div>
+                      <input type="range" id="knob-ebl" class="knob-slider" data-control="ebl" name="ebl" min="0" max="359" step="1" value="0" aria-label="EBL">
+                      <div class="knob-actions">
+                        <button type="button" class="knob-step-btn" data-step-control="ebl" data-step="-1" aria-label="EBL minus">−</button>
+                        <button type="button" class="knob-push-btn" data-push-control="ebl" aria-label="Toggle EBL1/EBL2">1/2</button>
+                        <button type="button" class="knob-step-btn" data-step-control="ebl" data-step="1" aria-label="EBL plus">+</button>
+                      </div>
+                    </div>
+
+                    <div class="knob-cell">
+                      <div class="knob-head">
+                        <label for="knob-vrm" class="knob-label">VRM</label>
+                        <span id="badge-vrm" class="knob-badge">1:1.50</span>
+                      </div>
+                      <input type="range" id="knob-vrm" class="knob-slider" data-control="vrm" name="vrm" min="0" max="100" step="1" value="25" aria-label="VRM">
+                      <div class="knob-actions">
+                        <button type="button" class="knob-step-btn" data-step-control="vrm" data-step="-1" aria-label="VRM minus">−</button>
+                        <button type="button" class="knob-push-btn" data-push-control="vrm" aria-label="Toggle VRM1/VRM2">1/2</button>
+                        <button type="button" class="knob-step-btn" data-step-control="vrm" data-step="1" aria-label="VRM plus">+</button>
+                      </div>
+                    </div>
+
+                    <div class="knob-cell">
+                      <div class="knob-head">
+                        <label for="knob-brill" class="knob-label">BRILL</label>
+                        <span id="badge-brill" class="knob-badge">80%</span>
+                      </div>
+                      <input type="range" id="knob-brill" class="knob-slider" data-control="brill" name="brill" min="20" max="100" step="1" value="80" aria-label="BRILL">
+                      <div class="knob-actions">
+                        <button type="button" class="knob-step-btn" data-step-control="brill" data-step="-1" aria-label="BRILL minus">−</button>
+                        <button type="button" class="knob-push-btn" data-push-control="brill" aria-label="Cycle Color Palette">PAL</button>
+                        <button type="button" class="knob-step-btn" data-step-control="brill" data-step="1" aria-label="BRILL plus">+</button>
+                      </div>
+                    </div>
+
+                    <div class="knob-cell">
+                      <div class="knob-head">
+                        <label for="knob-tune" class="knob-label">TUNE</label>
+                        <span id="badge-tune" class="knob-badge">AUTO</span>
+                      </div>
+                      <input type="range" id="knob-tune" class="knob-slider" data-control="tune" name="tune" min="0" max="100" step="1" value="50" aria-label="TUNE">
+                      <div class="knob-actions">
+                        <button type="button" class="knob-step-btn" data-step-control="tune" data-step="-1" aria-label="TUNE minus">−</button>
+                        <button type="button" class="knob-push-btn" data-push-control="tune" aria-label="TUNE Auto/Man">AUTO</button>
+                        <button type="button" class="knob-step-btn" data-step-control="tune" data-step="1" aria-label="TUNE plus">+</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="rcu014-key-clusters">
+                    <div class="key-group" role="group" aria-label="Dedicated EBL VRM and Mark Keys">
+                      <button type="button" id="btn-ebl-on" class="hardware-key" data-control="ebl_on">EBL ON</button>
+                      <button type="button" id="btn-ebl-off" class="hardware-key" data-control="ebl_off">EBL OFF</button>
+                      <button type="button" id="btn-vrm-on" class="hardware-key" data-control="vrm_on">VRM ON</button>
+                      <button type="button" id="btn-vrm-off" class="hardware-key" data-control="vrm_off">VRM OFF</button>
+                      <button type="button" id="btn-enter-mark" class="hardware-key" data-control="enter_mark">ENTER MARK</button>
+                      <button type="button" id="btn-hl-off" class="hardware-key hold-key" data-control="hl_off">HL OFF</button>
+                    </div>
+
+                    <div class="key-group" role="group" aria-label="ARPA Target Keys">
+                      <button type="button" id="btn-acq" class="hardware-key accent-key" data-control="acq">ACQ</button>
+                      <button type="button" id="btn-target-data" class="hardware-key" data-control="target_data">TARGET DATA</button>
+                      <button type="button" id="btn-target-cancel" class="hardware-key hold-key" data-control="target_cancel">TARGET CANCEL</button>
+                      <button type="button" id="btn-target-list" class="hardware-key" data-control="target_list">TARGET LIST</button>
+                    </div>
+
+                    <div class="key-group" role="group" aria-label="Radar Operation Keys">
+                      <button type="button" id="btn-ebl-offset" class="hardware-key" data-control="ebl_offset">EBL OFFSET</button>
+                      <button type="button" id="btn-mode" class="hardware-key" data-control="mode">MODE</button>
+                      <button type="button" id="btn-off-center" class="hardware-key" data-control="off_center">OFF CENTER</button>
+                      <button type="button" id="btn-cu-tm-reset" class="hardware-key" data-control="cu_tm_reset">CU/TM RESET</button>
+                      <button type="button" id="btn-index-line" class="hardware-key hold-key" data-control="index_line">INDEX LINE</button>
+                      <button type="button" id="btn-vector-time" class="hardware-key" data-control="vector_time">VEC TIME</button>
+                      <button type="button" id="btn-vector-mode" class="hardware-key" data-control="vector_mode">VEC MODE</button>
+                      <button type="button" id="btn-cancel-trails" class="hardware-key hold-key" data-control="cancel_trails">CANCEL TRAILS</button>
+                      <button type="button" id="btn-brill-cycle" class="hardware-key" data-control="brill_cycle">BRILL PALETTE</button>
+                    </div>
+
+                    <div class="keypad-row" role="group" aria-label="Numeric Keypad 1 to 9 and 0">
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="1"><span class="key-cap">1</span><span class="key-sub">EBL</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="2"><span class="key-cap">2</span><span class="key-sub">MODE</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="3"><span class="key-cap">3</span><span class="key-sub">OFFC</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="4"><span class="key-cap">4</span><span class="key-sub">RESET</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="5"><span class="key-cap">5</span><span class="key-sub">PI</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="6"><span class="key-cap">6</span><span class="key-sub">V.TM</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="7"><span class="key-cap">7</span><span class="key-sub">V.MD</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="8"><span class="key-cap">8</span><span class="key-sub">LIST</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="9"><span class="key-cap">9</span><span class="key-sub">TRL</span></button>
+                      <button type="button" class="hardware-key keypad-btn" data-control="keypad" data-key="0"><span class="key-cap">0</span><span class="key-sub">BRIL</span></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="console-status-strip" class="console-status-strip" aria-label="Trạng thái nhanh của radar">
+            <span id="strip-power-state" class="strip-pill" data-power-state="off">POWER OFF / ĐANG TẮT</span>
+            <span id="strip-telemetry" class="strip-telemetry">6 NM · M2 · HU RM · RCU-014 · DAY-GRY</span>
+          </div>
+        </div>
+
+        <!-- Independent 5-Tab WAI-ARIA D15 Instructor Platform (STRICTLY OUTSIDE MU-201CR bezel) -->
+        <aside id="training-panel" class="training-panel" aria-label="Nền tảng giảng viên D15">
+          <div id="d15-tablist" class="d15-tablist" role="tablist" aria-label="Thẻ điều khiển giảng viên D15">
+            <button type="button" id="d15-tab-session" class="d15-tab" role="tab" aria-selected="true" aria-controls="d15-panel-session" tabindex="0">Phiên</button>
+            <button type="button" id="d15-tab-help" class="d15-tab" role="tab" aria-selected="false" aria-controls="d15-panel-help" tabindex="-1">Trợ giúp</button>
+            <button type="button" id="d15-tab-scenarios" class="d15-tab" role="tab" aria-selected="false" aria-controls="d15-panel-scenarios" tabindex="-1">Tình huống</button>
+            <button type="button" id="d15-tab-lessons" class="d15-tab" role="tab" aria-selected="false" aria-controls="d15-panel-lessons" tabindex="-1">Bài học</button>
+            <button type="button" id="d15-tab-sources" class="d15-tab" role="tab" aria-selected="false" aria-controls="d15-panel-sources" tabindex="-1">Nguồn &amp; QA</button>
+          </div>
+
+          <div class="d15-live-rail">
+            <p id="d15-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+            <p id="d15-alarm-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+          </div>
+
+          <div class="d15-panels">
+            <!-- TAB 0: Phiên / Session -->
+            <section id="d15-panel-session" class="d15-tabpanel" role="tabpanel" aria-labelledby="d15-tab-session">
+              <div class="d15-card instructor-telemetry">
+                <h2 class="d15-card-title" id="lbl-telemetry-title">Thông số phiên mô phỏng</h2>
+                <dl class="telemetry-grid">
+                  <div><dt id="lbl-stat-power">Nguồn</dt><dd id="stat-power">POWER OFF / ĐANG TẮT</dd></div>
+                  <div><dt id="lbl-stat-range">Thang tầm</dt><dd id="stat-range">6 NM / M2</dd></div>
+                  <div><dt id="lbl-stat-hdg">HDG</dt><dd id="stat-hdg">090.0°</dd></div>
+                  <div><dt id="lbl-stat-sog">SOG / SPD</dt><dd id="stat-sog">12.0 kn</dd></div>
+                  <div><dt id="lbl-stat-rcu">RCU</dt><dd id="stat-rcu">RCU-014</dd></div>
+                  <div><dt id="lbl-stat-targets">ARPA / AIS</dt><dd id="stat-targets">0 TT / 0 AIS</dd></div>
+                  <div><dt id="lbl-stat-tick">SimTick</dt><dd id="stat-tick">0 s</dd></div>
+                  <div><dt id="lbl-stat-events">Events / Seq</dt><dd id="stat-events">0</dd></div>
+                </dl>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-session-controls">Điều khiển phiên &amp; Sấy đèn</h2>
+                <div class="d15-btn-grid">
+                  <button type="button" id="btn-pause" class="d15-btn">Tạm dừng</button>
+                  <button type="button" id="btn-step" class="d15-btn">+1s</button>
+                  <button type="button" id="btn-reset" class="d15-btn">Đặt lại phiên</button>
+                  <button type="button" id="btn-skip-warmup" class="d15-btn d15-btn-accent">Bỏ qua sấy (Skip Warm-Up)</button>
+                </div>
+                <label class="d15-check-row" for="chk-fast-warmup">
+                  <input type="checkbox" id="chk-fast-warmup" checked>
+                  <span id="lbl-fast-warmup-session">Sấy đèn nhanh (Fast Warm-Up 5s)</span>
+                </label>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-settings-io-title">Cấu hình JSON (Settings Export / Import)</h2>
+                <div class="d15-btn-row">
+                  <button type="button" id="btn-export-settings" class="d15-btn">Xuất cấu hình JSON</button>
+                  <button type="button" id="btn-import-settings" class="d15-btn">Nạp cấu hình JSON</button>
+                </div>
+                <label class="sr-only" for="settings-json-io">Settings JSON</label>
+                <textarea id="settings-json-io" class="d15-textarea" rows="4" spellcheck="false" placeholder="{&quot;schemaVersion&quot;:1,...}"></textarea>
+                <div class="d15-file-row">
+                  <label for="input-import-settings" class="d15-file-label" id="lbl-settings-file">Tải tệp JSON cấu hình</label>
+                  <input type="file" id="input-import-settings" class="d15-file-input" accept=".json,application/json">
+                </div>
+                <p id="settings-status" class="settings-status" role="status"></p>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-replay-title">Xác minh nhật ký (Replay Verification)</h2>
+                <div class="d15-btn-row">
+                  <button type="button" id="btn-verify-replay" class="d15-btn d15-btn-accent">Kiểm tra Replay</button>
+                  <button type="button" id="btn-export-replay" class="d15-btn">Xuất Replay JSON</button>
+                </div>
+                <div class="d15-file-row">
+                  <label for="input-import-replay" class="d15-file-label" id="lbl-replay-file">Nhập tệp Replay JSON</label>
+                  <input type="file" id="input-import-replay" class="d15-file-input" accept=".json,application/json">
+                  <button type="button" id="btn-import-replay" class="d15-btn">Xác minh tệp Replay</button>
+                </div>
+                <p id="replay-status" class="replay-status validation-status" role="status"></p>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-bridge-title">Đồng bộ buồng lái 3 máy (FCV-588 + MDC-2060 + FAR-2127)</h2>
+                <label class="d15-check-row" for="chk-bridge-sync">
+                  <input type="checkbox" id="chk-bridge-sync">
+                  <span id="lbl-bridge-toggle">Bật đồng bộ 3 máy (Bridge Sync)</span>
+                </label>
+                <p id="bridge-sync-readout" class="d15-meta">Chế độ đơn máy: FAR-2127</p>
+                <div id="bridge-device-actions" class="d15-btn-row" hidden>
+                  <button type="button" id="btn-fcv-power" class="d15-btn">FCV-588 Power</button>
+                  <button type="button" id="btn-mdc-power" class="d15-btn">MDC-2060 Power</button>
+                </div>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-ownship-title">Tàu ta &amp; Danh sách mục tiêu nhanh</h2>
+                <div class="d15-inline-inputs">
+                  <label><span>HDG°</span><input type="number" id="input-own-hdg" class="d15-input" min="0" max="359" step="1" value="90"></label>
+                  <label><span>SOG kn</span><input type="number" id="input-own-sog" class="d15-input" min="0" max="30" step="0.5" value="12"></label>
+                  <button type="button" id="btn-apply-ownship" class="d15-btn">Áp dụng</button>
+                </div>
+                <div class="target-summary-block">
+                  <p class="d15-meta" id="arpa-count-summary">ARPA TT: 0 / 100</p>
+                  <ul id="arpa-target-list" class="d15-list"></ul>
+                  <p class="d15-meta" id="ais-count-summary">AIS: 0 / 1000</p>
+                  <ul id="ais-target-list" class="d15-list"></ul>
+                </div>
+              </div>
+            </section>
+
+            <!-- TAB 1: Trợ giúp / Help -->
+            <section id="d15-panel-help" class="d15-tabpanel" role="tabpanel" aria-labelledby="d15-tab-help" hidden>
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-help-cursor-title">Con trỏ &amp; Hộp hướng dẫn bi lăn</h2>
+                <p id="help-cursor-readout" class="d15-mono">CURSOR: ---</p>
+                <p id="help-guidance-readout" class="d15-mono">LEFT: --- | WHEEL: --- | RIGHT: ---</p>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-help-rcu-title">Bàn điều khiển RCU-014 và RCU-015</h2>
+                <ul class="d15-bullet-list" id="help-rcu-list">
+                  <li><strong>RCU-014:</strong> Bàn phím đầy đủ với 6 núm xoay chuyên dụng (GAIN, A/C SEA, A/C RAIN, EBL, VRM, BRILL + TUNE), phím mục tiêu ARPA, phím số 1–9/0 và bộ bi lăn.</li>
+                  <li><strong>RCU-015:</strong> Bộ bi lăn gọn (Trackball Module) giữ nguyên POWER, STBY TX, ALARM ACK, RANGE −/+, MENU, F1–F4 và thao tác toàn bộ 51 ô trên màn hình SXGA.</li>
+                </ul>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-help-sxga-title">Tương tác màn hình SXGA 1280×1024</h2>
+                <ul class="d15-bullet-list" id="help-sxga-list">
+                  <li><strong>Chuột trái (LEFT):</strong> Bắt / chọn mục tiêu trên PPI, hoặc kích hoạt chức năng chính của ô SXGA (TX/STBY, RANGE+, MODE, TRIAL, MENU...).</li>
+                  <li><strong>Con lăn (WHEEL):</strong> Cuộn lên (+1) / xuống (−1) để tăng giảm thang tầm, giá trị DSP, EBL/VRM, hướng thử điều động, hoặc cuộn danh sách menu.</li>
+                  <li><strong>Chuột phải (RIGHT):</strong> Quay lại / đóng menu, hủy Trial về OFF, đổi đơn vị / bật REF (R) trên mục tiêu đang theo dõi.</li>
+                </ul>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-help-keys-title">Phím tắt bàn phím PC</h2>
+                <table class="d15-shortcut-table">
+                  <thead>
+                    <tr><th id="lbl-key-col">Phím</th><th id="lbl-act-col">Chức năng</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>0–9</code></td><td id="sc-digits">Chọn mục Menu 1–9 / 0 quay lại (hoặc phím tắt chức năng khi đóng menu)</td></tr>
+                    <tr><td><code>M</code> / <code>Esc</code></td><td id="sc-menu">Mở trình đơn / Quay lại (TB RIGHT)</td></tr>
+                    <tr><td><code>Enter</code></td><td id="sc-enter">Xác nhận (ENTER / MARK)</td></tr>
+                    <tr><td><code>← ↑ ↓ →</code></td><td id="sc-arrows">Di chuyển con trỏ / chọn mục trong menu</td></tr>
+                    <tr><td><code>-</code> / <code>=</code></td><td id="sc-range">Giảm / Tăng thang tầm (RANGE − / +)</td></tr>
+                    <tr><td><code>T</code> / <code>A</code></td><td id="sc-tx-ack">Chuyển STBY/TX · Xác nhận báo động (ALARM ACK)</td></tr>
+                    <tr><td><code>F1–F4</code></td><td id="sc-fkeys">Phím chức năng lập trình F1–F4</td></tr>
+                    <tr><td><code>F11</code></td><td id="sc-fs">Bật / Tắt toàn màn hình</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- TAB 2: Tình huống / Scenarios & Fixtures -->
+            <section id="d15-panel-scenarios" class="d15-tabpanel" role="tabpanel" aria-labelledby="d15-tab-scenarios" hidden>
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-scenario-title">Tình huống hàng hải (5 kịch bản)</h2>
+                <label id="lbl-scenario-select" class="sr-only" for="scenario-select">Chọn kịch bản</label>
+                <select id="scenario-select" class="d15-select">
+                  <option value="far2127-coastal-fairway" selected>Luồng ven biển &amp; Phân luồng TSS</option>
+                  <option value="far2127-clutter-harbor">Cửa cảng nhiễu sóng/mưa &amp; Bóng đảo</option>
+                  <option value="far2127-open-sea-trial">Biển khơi đa tàu &amp; Thử điều động</option>
+                  <option value="far2127-sar-sart-faults">Cứu nạn SART 12 chấm &amp; Sự cố</option>
+                  <option value="bridge-coastal-traffic-001">Đồng bộ buồng lái đa máy</option>
+                </select>
+                <p id="scenario-desc" class="d15-meta"></p>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-env-title">Môi trường &amp; Tàu ta (Giảng viên)</h2>
+                <div class="slider-row">
+                  <label for="slider-sea-state"><span id="lbl-inst-sea">Cấp sóng biển (0–6)</span> <strong id="val-sea-state">AUTO</strong></label>
+                  <div class="slider-ctrl">
+                    <input type="range" id="slider-sea-state" class="d15-range" min="0" max="6" step="1" value="2">
+                    <button type="button" id="btn-sea-default" class="d15-mini-btn">Mặc định</button>
+                  </div>
+                </div>
+                <div class="slider-row">
+                  <label for="slider-rain-rate"><span id="lbl-inst-rain">Cường độ mưa (0–6)</span> <strong id="val-rain-rate">AUTO</strong></label>
+                  <div class="slider-ctrl">
+                    <input type="range" id="slider-rain-rate" class="d15-range" min="0" max="6" step="1" value="0">
+                    <button type="button" id="btn-rain-default" class="d15-mini-btn">Mặc định</button>
+                  </div>
+                </div>
+                <div class="slider-row">
+                  <label for="slider-interference"><span id="lbl-inst-inter">Nhiễu đồng kênh (0–3)</span> <strong id="val-interference">AUTO</strong></label>
+                  <div class="slider-ctrl">
+                    <input type="range" id="slider-interference" class="d15-range" min="0" max="3" step="1" value="0">
+                    <button type="button" id="btn-interference-default" class="d15-mini-btn">Mặc định</button>
+                  </div>
+                </div>
+                <div class="slider-row">
+                  <label for="slider-inst-helm"><span id="lbl-inst-helm">Hướng lái tàu ta (0–359°)</span> <strong id="val-inst-helm">AUTO</strong></label>
+                  <div class="slider-ctrl">
+                    <input type="range" id="slider-inst-helm" class="d15-range" min="0" max="359" step="1" value="0">
+                    <button type="button" id="btn-helm-default" class="d15-mini-btn">Mặc định</button>
+                  </div>
+                </div>
+                <div class="slider-row">
+                  <label for="slider-inst-speed"><span id="lbl-inst-speed">Tốc độ tàu ta (0–30 kn)</span> <strong id="val-inst-speed">AUTO</strong></label>
+                  <div class="slider-ctrl">
+                    <input type="range" id="slider-inst-speed" class="d15-range" min="0" max="30" step="0.5" value="12">
+                    <button type="button" id="btn-speed-default" class="d15-mini-btn">Mặc định</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-fixtures-title">Biến cố &amp; Tùy chọn huấn luyện (16 Fixtures)</h2>
+                <div class="fixture-grid">
+                  <label class="d15-check-row" for="fixture-fastWarmup"><input type="checkbox" id="fixture-fastWarmup" data-fixture="fastWarmup" checked><span data-fixture-label="fastWarmup">Sấy đèn nhanh (Fast Warm-Up 5s)</span></label>
+                  <label class="d15-check-row" for="fixture-skipWarmup"><input type="checkbox" id="fixture-skipWarmup" data-fixture="skipWarmup"><span data-fixture-label="skipWarmup">Bỏ qua sấy đèn (Skip Warm-Up 0s)</span></label>
+                  <label class="d15-check-row" for="fixture-fastArpaAcq"><input type="checkbox" id="fixture-fastArpaAcq" data-fixture="fastArpaAcq"><span data-fixture-label="fastArpaAcq">Bắt mục tiêu nhanh (Fast ARPA Acq)</span></label>
+                  <label class="d15-check-row" for="fixture-fastWatchTimer"><input type="checkbox" id="fixture-fastWatchTimer" data-fixture="fastWatchTimer"><span data-fixture-label="fastWatchTimer">Tua nhanh báo thức ca (Fast Watch)</span></label>
+                  <label class="d15-check-row" for="fixture-headingSensorFault"><input type="checkbox" id="fixture-headingSensorFault" data-fixture="headingSensorFault"><span data-fixture-label="headingSensorFault">Sự cố la bàn (HDG Fault)</span></label>
+                  <label class="d15-check-row" for="fixture-speedSensorFault"><input type="checkbox" id="fixture-speedSensorFault" data-fixture="speedSensorFault"><span data-fixture-label="speedSensorFault">Sự cố cảm biến tốc độ (SPD Fault)</span></label>
+                  <label class="d15-check-row" for="fixture-gpsSensorFault"><input type="checkbox" id="fixture-gpsSensorFault" data-fixture="gpsSensorFault"><span data-fixture-label="gpsSensorFault">Sự cố GPS (GPS Fault)</span></label>
+                  <label class="d15-check-row" for="fixture-aisFeedFault"><input type="checkbox" id="fixture-aisFeedFault" data-fixture="aisFeedFault"><span data-fixture-label="aisFeedFault">Mất luồng AIS (AIS Feed Fault)</span></label>
+                  <label class="d15-check-row" for="fixture-pmDegraded"><input type="checkbox" id="fixture-pmDegraded" data-fixture="pmDegraded"><span data-fixture-label="pmDegraded">Suy giảm PM-31 (-10 dB)</span></label>
+                  <label class="d15-check-row" for="fixture-sartBeaconActive"><input type="checkbox" id="fixture-sartBeaconActive" data-fixture="sartBeaconActive"><span data-fixture-label="sartBeaconActive">Phát tiêu SART 9 GHz</span></label>
+                  <label class="d15-check-row" for="fixture-triggerFault"><input type="checkbox" id="fixture-triggerFault" data-fixture="triggerFault"><span data-fixture-label="triggerFault">Lỗi xung kích phát (Trigger Fault)</span></label>
+                  <label class="d15-check-row" for="fixture-videoFault"><input type="checkbox" id="fixture-videoFault" data-fixture="videoFault"><span data-fixture-label="videoFault">Mất video radar (Video Fault)</span></label>
+                  <label class="d15-check-row" for="fixture-azimuthFault"><input type="checkbox" id="fixture-azimuthFault" data-fixture="azimuthFault"><span data-fixture-label="azimuthFault">Lỗi mã hóa phương vị (Azimuth Fault)</span></label>
+                  <label class="d15-check-row" for="fixture-headlineFault"><input type="checkbox" id="fixture-headlineFault" data-fixture="headlineFault"><span data-fixture-label="headlineFault">Lỗi đồng bộ đường mũi (Headline Fault)</span></label>
+                  <label class="d15-check-row" for="fixture-stress1000Ais"><input type="checkbox" id="fixture-stress1000Ais" data-fixture="stress1000Ais"><span data-fixture-label="stress1000Ais">Tải nặng 1000+ AIS</span></label>
+                  <label class="d15-check-row" for="fixture-stress105Targets"><input type="checkbox" id="fixture-stress105Targets" data-fixture="stress105Targets"><span data-fixture-label="stress105Targets">Tải nặng 105+ mục tiêu TT</span></label>
+                </div>
+                <p id="sensor-fault-readout" class="d15-meta"></p>
+              </div>
+            </section>
+
+            <!-- TAB 3: Bài học / Lessons (8) -->
+            <section id="d15-panel-lessons" class="d15-tabpanel" role="tabpanel" aria-labelledby="d15-tab-lessons" hidden>
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-lessons-title">8 Bài học thực hành chấm điểm (FAR2127-LEARN-01..08)</h2>
+                <label id="lbl-lesson-select" class="sr-only" for="lesson-select">Chọn bài học</label>
+                <select id="lesson-select" class="d15-select"></select>
+                <p id="lesson-meta" class="d15-meta"></p>
+                <p id="lesson-instruction" class="d15-instruction"></p>
+                <ul id="lesson-criteria-list" class="d15-criteria-list"></ul>
+                <div class="d15-btn-row">
+                  <button type="button" id="btn-start-lesson" class="d15-btn d15-btn-accent">Bắt đầu bài học</button>
+                  <button type="button" id="btn-grade-lesson" class="d15-btn">Chấm điểm bài học</button>
+                </div>
+                <div id="lesson-result" class="lesson-result" role="status"></div>
+              </div>
+            </section>
+
+            <!-- TAB 4: Nguồn & QA / Sources & QA -->
+            <section id="d15-panel-sources" class="d15-tabpanel" role="tabpanel" aria-labelledby="d15-tab-sources" hidden>
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-nmea-title">Giám sát câu lệnh NMEA-0183 ($RA*)</h2>
+                <pre id="nmea-monitor" class="nmea-monitor">$RAOSD / $RARSD / $RATTM / $RATTD / $RAALR</pre>
+              </div>
+
+              <div class="d15-card">
+                <h2 class="d15-card-title" id="lbl-storage-title">Lưu trữ cục bộ trình duyệt (localStorage)</h2>
+                <div class="d15-btn-grid">
+                  <button type="button" id="btn-save-local" class="d15-btn">Lưu cấu hình</button>
+                  <button type="button" id="btn-load-local" class="d15-btn">Nạp từ máy</button>
+                  <button type="button" id="btn-clear-local" class="d15-btn">Xóa cấu hình lưu</button>
+                </div>
+                <p id="local-storage-status" class="d15-meta"></p>
+              </div>
+
+              <div class="d15-card governance-card">
+                <h2 class="d15-card-title" id="lbl-gov-title">Hồ sơ đăng ký thiết bị &amp; Quản trị (HOLD)</h2>
+                <dl class="gov-grid">
+                  <div><dt>profileId</dt><dd><code>furuno.far2127.rcu014_015</code></dd></div>
+                  <div><dt>profileRevision</dt><dd><code>public-reference-v1</code></dd></div>
+                  <div><dt>controllerVariant</dt><dd><code>RCU-014/RCU-015</code></dd></div>
+                  <div><dt>releaseApproval</dt><dd><code>HOLD</code></dd></div>
+                  <div><dt>firmwareVersion</dt><dd><code>null</code></dd></div>
+                  <div><dt>assetLicenseClearance</dt><dd><code>false</code></dd></div>
+                  <div><dt>evidenceStatus</dt><dd><code>public-reference-hardware-unverified</code></dd></div>
+                  <div><dt>artworkSource</dt><dd><code>ORIGINAL_TRAINING_ARTWORK</code></dd></div>
+                </dl>
+              </div>
+            </section>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="footer-note">
+        <p class="disclaimer" id="footer-disclaimer">Mô phỏng radar hàng hải FURUNO FAR-2127 sử dụng dữ liệu tổng hợp (echo radar, ARPA, AIS, NMEA-0183) dựa trên tài liệu tham chiếu công khai. Chỉ phục vụ huấn luyện lớp học, tuyệt đối không dùng để dẫn tàu thực tế.</p>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="/web/far2127/app.mjs"></script>
+</body>
+</html>
