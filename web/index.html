@@ -250,6 +250,45 @@
             </section>
           </div>
           <section class="lesson-panel" aria-label="Nguồn dữ liệu ảo chỉ dành cho giảng viên">
+            <h3>Bảng màu, Đáy trắng &amp; 64 màu (Chuyển nhanh D15)</h3>
+            <div id="display-color-presets-panel" class="display-color-presets-panel">
+              <p class="hint">Thiết lập nhanh màu nền (Xanh / Trắng / Đen / Đơn sắc / Đêm), <strong>Đáy trắng (White Marker)</strong>, <strong>Thanh màu (Color Bar)</strong> và độ phân giải <strong>8 / 16 / 64 màu</strong>. Thao tác trên máy thật: <code>MENU → Màn hình → Bảng màu / Màu sắc / Thang màu</code> &amp; <code>MENU → Đo sâu → Dấu Trắng</code>.</p>
+              <div class="color-preset-stack">
+                <button id="btn-preset-smithy" type="button" class="accent-action">Chuẩn Smithy · Nền Xanh + Đáy Trắng + 64 màu</button>
+                <button id="btn-preset-ship2016" type="button" class="primary">Chuẩn Tàu 2016 · Nền Trắng + Viền Đáy + 64 màu</button>
+                <button id="btn-preset-night" type="button">Ca Đêm · Nền Đen + Đáy Trắng + 64 màu</button>
+              </div>
+              <div class="color-control-group">
+                <span class="color-control-label">Nền hiển thị (Background Palette)</span>
+                <div class="color-chip-row" role="group" aria-label="Chọn màu nền màn hình FCV-588">
+                  <button type="button" class="color-chip" data-palette="Blue" aria-pressed="false">Xanh (Blue)</button>
+                  <button type="button" class="color-chip" data-palette="White" aria-pressed="false">Trắng (White)</button>
+                  <button type="button" class="color-chip" data-palette="Black" aria-pressed="false">Đen (Black)</button>
+                  <button type="button" class="color-chip" data-palette="Mono" aria-pressed="false">Đơn sắc</button>
+                  <button type="button" class="color-chip" data-palette="Night" aria-pressed="false">Đêm (Night)</button>
+                </div>
+              </div>
+              <div class="color-control-grid">
+                <div class="sim-env-field">
+                  <label for="fcv-quick-white-marker">Hiển thị đáy (White Marker)</label>
+                  <select id="fcv-quick-white-marker">
+                    <option value="Off">Tắt (Đáy đỏ đậm chuẩn)</option>
+                    <option value="White">Trắng (White Bottom — Smithy)</option>
+                    <option value="Gray">Xám (Gray Bottom)</option>
+                  </select>
+                </div>
+                <div class="sim-env-field">
+                  <label for="fcv-quick-color-depth">Độ phân giải màu (Colors)</label>
+                  <select id="fcv-quick-color-depth">
+                    <option value="8">8 màu (Cơ bản)</option>
+                    <option value="16">16 màu (Tiêu chuẩn)</option>
+                    <option value="64">64 màu (Mịn tối đa — Smithy)</option>
+                  </select>
+                </div>
+              </div>
+              <button id="btn-quick-color-bar" type="button" aria-pressed="false">Thanh màu (Color Bar): TẮT</button>
+              <p id="color-preset-status" class="hint" role="status" aria-live="polite">Mật độ tín hiệu (mạnh → yếu): Trắng/Đỏ đậm → Đỏ → Cam → Vàng → Xanh lá → Xanh dương.</p>
+            </div>
             <h3>Kịch bản &amp; Tạo giả dữ liệu biển thực tế</h3>
             <p class="hint">Chọn tình huống biển thực tế hoặc tùy chỉnh trực tiếp độ sâu, địa hình đáy, đàn cá, sóng gió, tốc độ và nhiệt độ nước. Dữ liệu hoàn toàn mô phỏng (SYNTHETIC), không kết nối đầu dò hay GPS tàu thật.</p>
             <div id="scenario-generator-panel" class="scenario-generator-panel">
