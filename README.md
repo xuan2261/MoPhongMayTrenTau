@@ -2,6 +2,18 @@
 
 This workspace develops a **training-only** collection of marine-instrument UI simulators. The target is to reproduce the operation sequences of a specific hardware model/controller/firmware, **not** to provide navigation, depth measurement or real-ship decision support.
 
+## Classroom Pilot Kit — Bộ 3 Thiết Bị Chạy Phòng Máy 100% Offline (Không cần cài Node.js)
+
+Cả **3 thiết bị đã hoàn thiện** đều dùng chung lõi thế giới hàng hải 2D (`src/core/maritime-world.mjs`), xuất ra tệp `.html` đơn chạy offline (khóa cứng CSP `connect-src 'none'`, 0 phụ thuộc runtime) và đi kèm trình khởi chạy 1 chạm `.bat` (đặt chung 1 thư mục phẳng trên USB / `Downloads\` rồi nhấp đúp):
+
+| Thiết bị | Bản phát hành GitHub | Tệp chạy offline 1 chạm | Đường dẫn cục bộ (`npm start`) | Hồ sơ thẩm định & gỡ `HOLD` | Trạng thái quản trị |
+| --- | --- | --- | --- | --- | --- |
+| **FURUNO FCV-588** *(Máy đo sâu dò cá)* | [`v1.3.0-fcv588`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/v1.3.0-fcv588) | `FCV-588-Standalone.html` + `Chay-FCV588.bat` *(hoặc `.exe` Portable/Setup)* | `http://127.0.0.1:4173/` | [`docs/evidence/FCV-588.md`](docs/evidence/FCV-588.md) | `TRAINING ONLY` / `HOLD` |
+| **KODEN MDC-2060** *(Radar băng X 6 kW)* | [`mdc2060-v1.0.0-pre`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/mdc2060-v1.0.0-pre) *(Pre-release)* | `MDC-2060-Standalone.html` + `Chay-MDC2060.bat` + `SHA256SUMS` | `http://127.0.0.1:4173/mdc2060` | [`docs/evidence/MDC-2060.md`](docs/evidence/MDC-2060.md) | `TRAINING ONLY` / `HOLD` |
+| **FURUNO FAR-2127** *(Radar băng X 25 kW)* | [`far2127-v1.0.0-pre`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/far2127-v1.0.0-pre) *(Pre-release)* | `FAR-2127-Standalone.html` + `Chay-FAR2127.bat` + `SHA256SUMS` | `http://127.0.0.1:4173/far2127` | [`docs/evidence/FAR-2127.md`](docs/evidence/FAR-2127.md) | `TRAINING ONLY` / `HOLD` |
+
+> **Triển khai nhanh USB lớp học (Windows không cần Node.js):** Tải cặp `*-Standalone.html` và `Chay-*.bat` của từng máy vào **cùng một thư mục phẳng** (ví dụ `USB:\MoPhongMayTrenTau\`), sau đó nhấp đúp `Chay-FCV588.bat`, `Chay-MDC2060.bat` hoặc `Chay-FAR2127.bat` để mở ngay cửa sổ ứng dụng độc lập Edge/Chrome (`--app=`). Các thiết bị còn lại (`AIS R5`, `NS4000`, `KODEN J2000`) hiện giữ nguyên `NOT_STARTED / HOLD` trong [`docs/evidence/device-register.json`](docs/evidence/device-register.json) cho tới khi xác nhận phần cứng thật tại phòng máy.
+
 ## FURUNO FCV-588 Standalone Simulator — v1.3.0 Color Palette, White Bottom & 64-Color Fidelity (`v1.3.0-fcv588`)
 
 Sản phẩm mô phỏng độc lập **Máy Đo Sâu Dò Cá FURUNO FCV-588** đã hoàn thiện khép kín 100% (`65/65` tính năng theo ma trận kiểm chứng, `0 NOT_IMPLEMENTED`, profile `F1-public-reference-24`), tích hợp **Bộ tạo giả dữ liệu biển thực tế (06 kịch bản tình huống biển + tùy chỉnh trực tiếp)**, **bảng màu 64 màu mịn + Đáy trắng (White Bottom) + chuyển nền Xanh/Trắng/Đen/Đơn sắc/Đêm + Thanh màu (Color Bar) chuẩn thực tế**, hỗ trợ **3 định dạng chạy độc lập 100% offline** (tải trực tiếp tại [GitHub Releases `v1.3.0-fcv588`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/v1.3.0-fcv588) hoặc tự đóng gói cục bộ):
@@ -10,12 +22,12 @@ Sản phẩm mô phỏng độc lập **Máy Đo Sâu Dò Cá FURUNO FCV-588** �
 | --- | --- | --- |
 | **1. Windows Portable (`.exe` duy nhất)** | `FCV-588-Portable-1.3.0-win-x64.exe` | Tải về nhấp đúp chạy ngay trên Windows 10/11 (x64), không cần cài đặt hay Node.js, tích hợp biểu tượng FCV-588 riêng (`16–256 px`). |
 | **2. Bộ cài đặt Windows NSIS (`.exe`)** | `FCV-588-Setup-1.3.0-win-x64.exe` | Trình cài đặt chuẩn Windows, cho phép chọn thư mục cài và tự động tạo biểu tượng **FURUNO FCV-588 Simulator** ngoài Desktop & Start Menu. |
-| **3. Tệp đơn đa nền tảng (`.html`)** | `FCV-588-Standalone.html` | 1 tệp HTML duy nhất (~790 KB, khóa cứng CSP offline `connect-src 'none'`, nhúng trọn bộ ESM + CSS + SVG icon), mở trực tiếp qua `file://` trên Windows / macOS / Linux. |
+| **3. Tệp đơn đa nền tảng (`.html`)** | `FCV-588-Standalone.html` | 1 tệp HTML duy nhất (~815 KB, khóa cứng CSP offline `connect-src 'none'`, nhúng trọn bộ ESM + CSS + SVG icon), mở trực tiếp qua `file://` trên Windows / macOS / Linux. |
 
 ### Chạy nhanh & Đóng gói trên máy cục bộ
 
 - **Windows (nhấp đúp 1 chạm):**
-  - `Chay-FCV588.bat` — Tự mở cửa sổ ứng dụng FCV-588 độc lập (hỗ trợ cả đường dẫn chứa dấu cách, tự biên dịch `dist\FCV-588-Standalone.html` nếu chưa có).
+  - `Chay-FCV588.bat` — Ưu tiên mở `FCV-588-Standalone.html` đặt cùng thư mục (không cần Node.js), hỗ trợ đường dẫn có dấu cách/`%`/`#`, hoặc tự biên dịch `dist\FCV-588-Standalone.html` trong kho mã nguồn.
   - `DongGoi-BoCai-FCV588.bat` — Tự đóng gói trọn bộ `FCV-588-Standalone.html` + `FCV-588-Portable-1.3.0-win-x64.exe` + `FCV-588-Setup-1.3.0-win-x64.exe`.
 - **Dòng lệnh đa nền tảng (Node.js 22+):**
   ```bash
@@ -41,10 +53,10 @@ Mô phỏng độc lập **Radar hàng hải KODEN MDC-2060** (màn hình dọc 
 
 ### Chạy nhanh & Kiểm thử cục bộ
 
-- **Windows (nhấp đúp 1 chạm):** `Chay-MDC2060.bat` — Tự biên dịch `dist\MDC-2060-Standalone.html` nếu chưa có và mở cửa sổ ứng dụng độc lập (dự phòng máy chủ cục bộ `http://127.0.0.1:4173/mdc2060`).
+- **Windows (nhấp đúp 1 chạm):** `Chay-MDC2060.bat` — Ưu tiên mở `MDC-2060-Standalone.html` đặt cùng thư mục (không cần Node.js khi tải từ GitHub Pre-release), hoặc tự biên dịch `dist\MDC-2060-Standalone.html` trong kho mã nguồn (dự phòng máy chủ cục bộ `http://127.0.0.1:4173/mdc2060`).
 - **Dòng lệnh đa nền tảng (Node.js 22+):**
   ```bash
-  npm run build:standalone:mdc2060   # Xuất dist/MDC-2060-Standalone.html (~970 KB, 30 mô-đun ESM, CSP connect-src 'none')
+  npm run build:standalone:mdc2060   # Xuất dist/MDC-2060-Standalone.html (~1.0 MB, 30 mô-đun ESM, CSP connect-src 'none')
   npm start                          # Mở giao diện huấn luyện tại http://127.0.0.1:4173/mdc2060
   npm run test:e2e:mdc2060           # Chạy trọn bộ 278 bài kiểm thử hộp đen E2E (Tiers 1–4, gồm Headless Chrome CDP)
   ```
@@ -52,11 +64,34 @@ Mô phỏng độc lập **Radar hàng hải KODEN MDC-2060** (màn hình dọc 
 ### Khả năng mô phỏng nổi bật
 
 - **Mặt máy `MRD-104` (`480×640`) & Anten `RB717A`:** 18 thang đo `0.0625–64 NM`, 4 chế độ hướng (`H-UP`, `N-UP`, `C-UP`, `W-UP`), chế độ chuyển động (`RM`/`TM`), bố cục `PPI` / `PPI/PPI` / `PPI/NAV`, đếm ngược nung magnetron 120 giây chuẩn kèm tùy chọn giảng viên `Fast Preheat 5s` và `Skip Preheat`.
-- **Tín hiệu radar, khử nhiễu & đo đạc:** Xử lý tín hiệu cực (`GAIN`/`STC`/`FTC`/`IR`/`EXP`), bóng khuất địa hình, 4 bảng màu gốc; đo phương vị và cự ly qua `EBL1/2`, `VRM1/2`, đường chỉ số song song `PI`, đo 2 điểm và `HL OFF`.
+- **Tín hiệu radar, khử nhiễu & đo đạc:** Xử lý tín hiệu cực `360×160` (`GAIN`/`STC`/`FTC`/`IR`/`EXP`), bóng khuất địa hình, 4 bảng màu gốc; đo phương vị và cự ly qua `EBL1/2`, `VRM1/2`, đường chỉ số song song `PI`, đo 2 điểm và `HL OFF`.
 - **Mục tiêu `ATA` / `AIS` & vùng cảnh giới:** Theo dõi `ATA` tối đa 50 mục tiêu (`CPA`/`TCPA`, bản tin `$RATTM`), lớp phủ `AIS` tối đa 100 mục tiêu và `Guard Zone` (`IN`/`OUT`).
-- **Liên thông cầu tàu & giảng dạy D15:** Đồng bộ thời gian thực với `FURUNO FCV-588`, chuyển đổi `EN/VI` trên màn hình LCD, bảng giảng viên D15 5 tab tiếng Việt (3 kịch bản, 7 bài học chấm điểm tất định `MDC2060-LEARN-01..07` và phát lại `Replay` tất định).
+- **Liên thông cầu tàu & giảng dạy D15:** Đồng bộ thời gian thực với `FURUNO FCV-588` & `FURUNO FAR-2127`, chuyển đổi `EN/VI` trên màn hình LCD, bảng giảng viên D15 5 tab tiếng Việt (3 kịch bản, 7 bài học chấm điểm tất định `MDC2060-LEARN-01..07` và phát lại `Replay` tất định).
 
-> **Lưu ý an toàn & trung thực bắt buộc:** Bản mô phỏng chỉ dùng cho huấn luyện (`PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`, `releaseApproval: HOLD`, chưa xác thực phần cứng/firmware thực tế), không chứa tài liệu/nhị phân OEM và tuyệt đối không dùng cho hàng hải thực tế.
+> **Lưu ý an toàn & trung thực bắt buộc:** Bản mô phỏng chỉ dùng cho huấn luyện (`PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`, `releaseApproval: HOLD`, chưa xác thực phần cứng/firmware thực tế), không chứa tài liệu/nhị phân OEM và tuyệt đối không dùng cho hàng hải thực tế. Xem hồ sơ thẩm định và checklist gỡ `HOLD` tại [`docs/evidence/MDC-2060.md`](docs/evidence/MDC-2060.md).
+
+## FURUNO FAR-2127 Marine Radar Simulator — Public Reference (MU-201CR / RPU-013 / RTR-079 / RCU-014 & RCU-015)
+
+Mô phỏng độc lập **Radar hàng hải FURUNO FAR-2127** (màn hình ngang `MU-201CR` 20.1" SXGA `1280×1024`, bộ xử lý `RPU-013`, máy thu phát `RTR-079` 25 kW băng X với anten quét hở `XN12AF/20AF/24AF` và bàn điều khiển chuyển đổi trực tiếp `RCU-014` ↔ `RCU-015`; hồ sơ `furuno.far2127.rcu014_015` / `public-reference-v1`, trạng thái `F1_PUBLIC_REFERENCE_PARTIAL`, `releaseApproval: HOLD`), chạy **100% offline** với **0 phụ thuộc runtime npm** trên cùng lõi đa thiết bị `src/core/maritime-world.mjs`.
+
+### Chạy nhanh & Kiểm thử cục bộ (FAR-2127)
+
+- **Windows (nhấp đúp 1 chạm):** `Chay-FAR2127.bat` — Ưu tiên mở `FAR-2127-Standalone.html` đặt cùng thư mục (không cần Node.js khi tải từ GitHub Pre-release), hoặc tự biên dịch `dist\FAR-2127-Standalone.html` trong kho mã nguồn (dự phòng máy chủ cục bộ `http://127.0.0.1:4173/far2127`).
+- **Dòng lệnh đa nền tảng (Node.js 22+):**
+  ```bash
+  npm run build:standalone:far2127   # Xuất dist/FAR-2127-Standalone.html (importmap far2127://, CSP connect-src 'none')
+  npm start                          # Mở giao diện huấn luyện tại http://127.0.0.1:4173/far2127
+  npm run test:e2e:far2127           # Chạy trọn bộ 468 bài kiểm thử hộp đen E2E (Tiers 1–4, gồm Headless Chrome CDP)
+  ```
+
+### Khả năng mô phỏng nổi bật (FAR-2127)
+
+- **Màn hình ngang `MU-201CR` SXGA (`1280×1024`) & Hai bàn điều khiển `RCU-014` / `RCU-015`:** 51 ô tương tác trực tiếp trên màn hình (chuột trái `LEFT` / cuộn `WHEEL` / chuột phải `RIGHT` kèm `Guidance Box`), 6 bảng màu (`DAY`/`DUSK`/`NIGHT` × `GRY`/`BLU`), chuyển đổi trực tiếp giữa bàn phím đầy đủ `RCU-014` (6 núm xoay chuyên dụng + phím số `1–9, 0` + phím mục tiêu) và cụm bi lăn gọn `RCU-015`, 11 thang IMO / 18 thang Non-IMO (`0.125–120 NM`), sấy magnetron 180 giây chuẩn kèm tùy chọn `Fast Warm-Up 5s` / `Skip Warm-Up`.
+- **Động cơ tín hiệu radar cực (`360×200`) & Bộ lọc DSP:** Phản xạ địa hình/phao/racon, bóng khuất địa hình, 2 vùng mù anten, phản xạ vòng 2, bộ lọc `GAIN` / `A/C SEA` / `A/C RAIN` / `TUNE` / `IR` / `ES` / `EAV` / `NOISE` / `2ND` / `WIPER` / `SART` (12 chấm thẳng hàng) / `PICTURE`, vệt mục tiêu `REL`/`TRUE`, bộ kiểm tra hiệu năng `PM-31`, `EBL1/2` + `EBL OFFSET`, `VRM1/2`, `PI1–4` (`2/3/6` đường), `Off-Center` (75%) và `2× ZOOM`.
+- **ARPA/TT 100 mục tiêu, Trial Maneuver & AIS 1000 mục tiêu:** Bắt mục tiêu thủ công và tự động (`AZ1`/`AZ2`), `CPA`/`TCPA`/`BCR`/`BCT`, mục tiêu chuẩn `REF (R)`, thử điều động `STATIC`/`DYNAMIC` không làm biến đổi thế giới thực, kết hợp mục tiêu `[FUSION]`, 2 vùng cảnh giới `GUARD 1/2`, báo thức ca `WATCH`, neo `ANCHOR WATCH`, trình đơn chính `1–9` và phát bản tin `$RATTM`/`$RATTD`/`$RAOSD`/`$RARSD`/`$RAALR`.
+- **Liên thông cầu tàu 3 máy & Giảng dạy D15:** Đồng bộ thời gian thực `FCV-588 + MDC-2060 + FAR-2127`, song ngữ `VI/EN`, không gian `Focus Mode` (`0.00px` CLS), bảng giảng viên D15 5 tab độc lập ngoài viền màn hình (4 kịch bản FAR-2127 + 1 kịch bản đồng bộ cầu tàu, 8 bài học chấm điểm tất định `FAR2127-LEARN-01..08`, Lưu/Nạp cấu hình JSON an toàn và xác minh `Replay` tất định).
+
+> **Lưu ý an toàn & trung thực bắt buộc:** Bản mô phỏng chỉ dùng cho huấn luyện (`PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`, `releaseApproval: HOLD`, `firmwareVersion: null`, `assetLicenseClearance: false`), không chứa tài liệu/nhị phân OEM và tuyệt đối không dùng cho hàng hải thực tế. Xem hồ sơ thẩm định và checklist gỡ `HOLD` tại [`docs/evidence/FAR-2127.md`](docs/evidence/FAR-2127.md).
 
 ---
 
@@ -101,9 +136,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s test -v
 npm start
 ```
 
-Open `http://127.0.0.1:4173` (FURUNO FCV-588) or `http://127.0.0.1:4173/mdc2060` (KODEN MDC-2060). The local server listens strictly on loopback (`127.0.0.1`), blocks dotfile segments and oversized payloads (>4 MiB), and serves only whitelisted `/web` and `/src` assets under strict offline CSP (`connect-src 'none'`). **For offline training only — NOT FOR MARINE NAVIGATION.**
+Open `http://127.0.0.1:4173` (FURUNO FCV-588), `http://127.0.0.1:4173/mdc2060` (KODEN MDC-2060), or `http://127.0.0.1:4173/far2127` (FURUNO FAR-2127). The local server listens strictly on loopback (`127.0.0.1`), blocks dotfile segments and oversized payloads (>4 MiB), and serves only whitelisted `/web` and `/src` assets under strict offline CSP (`connect-src 'none'`). **For offline training only — NOT FOR MARINE NAVIGATION.**
 
-Current verification baseline: `npm run check` validates syntax across all `src/**/*.mjs`, `web/**/*.mjs`, and `tools/*.mjs` modules before running the full Node test suite; `node tools/verify_public_runtime_assets.mjs` checks all `65` public runtime assets; standalone checks (`node tools/build_fcv588_standalone.mjs --check`, `node tools/build_mdc2060_standalone.mjs --check`) and `npm run test:e2e:mdc2060` verify offline packaging and the 278-test MDC-2060 E2E suite; and CLI ledger checks (`build_fcv588_public_menu.mjs --check`, `build_fcv588_public_acceptance.mjs --check`, `build_fcv588_public_trace.py --check`, `build_fcv588_feature_register.py --check`, `build_fcv588_visual_atlas.py --check`, `fcv588_lcd_boundary_audit.mjs --self-test`) verify cross-ledger consistency. Settings persistence uses schema `v18` with explicit read-only importers for compatible historical profiles; archived `profile21` replays remain verifiable alongside active AP-1 Sounder menus. Plan acceptance remains conservative (`14/50` checklist items, `6/22` named Tasks, **all `65/65` public claims `HOLD`**). Do not treat this repository as a certified hardware substitute or approved release.
+Current verification baseline: `npm run check` validates syntax across all `src/**/*.mjs`, `web/**/*.mjs`, and `tools/*.mjs` modules before running the full Node test suite; `node tools/verify_public_runtime_assets.mjs` checks all `79` public runtime assets; standalone checks (`node tools/build_fcv588_standalone.mjs --check`, `node tools/build_mdc2060_standalone.mjs --check`, `node tools/build_far2127_standalone.mjs --check`), `npm run test:e2e:mdc2060` (278-test MDC-2060 E2E suite), and `npm run test:e2e:far2127` (468-test FAR-2127 E2E suite) verify offline packaging and cross-device E2E behavior; and CLI ledger checks (`build_fcv588_public_menu.mjs --check`, `build_fcv588_public_acceptance.mjs --check`, `build_fcv588_public_trace.py --check`, `build_fcv588_feature_register.py --check`, `build_fcv588_visual_atlas.py --check`, `fcv588_lcd_boundary_audit.mjs --self-test`) verify cross-ledger consistency. Settings persistence uses schema `v18` with explicit read-only importers for compatible historical profiles; archived `profile21` replays remain verifiable alongside active AP-1 Sounder menus. Plan acceptance remains conservative (`14/50` checklist items, `6/22` named Tasks, **all `65/65` public claims `HOLD`**). Do not treat this repository as a certified hardware substitute or approved release.
 
 ## Where to find things
 
@@ -156,11 +191,15 @@ Current verification baseline: `npm run check` validates syntax across all `src/
 | `src/core/` | Deterministic events, session/replay and scenario generator |
 | `src/devices/fcv588/` | Device-specific state transitions, AP-1 menu atlas, and archived `profile21` replay compatibility |
 | `src/devices/mdc2060/` | KODEN MDC-2060 (MRD-104 / RB717A) radar signal engine, ATA/AIS/Guard Zone model, scenarios, EN/VI i18n, and 7 D15 lessons |
+| `src/devices/far2127/` | FURUNO FAR-2127 (MU-201CR / RPU-013 / RTR-079 / RCU-014 & RCU-015) polar radar engine, 100-TT ARPA, Trial Maneuver, 1000-AIS/Fusion, Guard/Watch, `$RA*` NMEA, and 8 D15 lessons |
 | `web/` | Native-browser demonstrator, with the LCD screen, physical keys, and 5-tab D15 trainer separated from the core |
 | `web/mdc2060/` | Dedicated KODEN MDC-2060 MRD-104 portrait console, Canvas 2D PPI renderer, physical controls, and D15 instructor platform |
+| `web/far2127/` | Dedicated FURUNO FAR-2127 MU-201CR SXGA `1280×1024` landscape console, switchable RCU-014/015 deck, dual-buffer Canvas 2D PPI renderer, and 5-tab D15 platform |
 | `Chay-MDC2060.bat` | One-click Windows offline launcher for `dist/MDC-2060-Standalone.html` (with auto-build and `/mdc2060` loopback fallback) |
+| `Chay-FAR2127.bat` | One-click Windows offline launcher for `dist/FAR-2127-Standalone.html` (with auto-build and `/far2127` loopback fallback) |
 | `test/` | Dependency-free Node (`node:test`) and Python (`unittest`) assertions |
 | `test/e2e-mdc2060/` | 278-test opaque-box MDC-2060 E2E verification suite across Tiers 1–4 (including Headless Chrome CDP browser checks) |
+| `test/e2e-far2127/` | 468-test opaque-box FAR-2127 E2E verification suite across Tiers 1–4 (including 10 live Headless Chrome CDP browser checks) |
 | `plans/261013-2359-fcv588-public-reference-deep-tdd-advice-v2/plan.md` | **Active execution plan**: 7 phases / 22 named Task units / 50 checklist entries. Phase 1 checked 10/10 (`14/50` total); remaining acceptance/source gates still open. |
 | `plans/261013-1428-fcv588-public-reference-complete-operator/plan.md` | Earlier PUBLIC_REFERENCE v1 plan retained for comparison and traceability; superseded for future execution |
 | `plans/261013-1319-fcv588-full-fidelity-simulator/plan.md` | **Deferred hardware-target** plan retained for provenance; needs actual unit and operator sign-off |

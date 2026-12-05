@@ -965,23 +965,31 @@ test("web/mdc2060 DOM, ARIA, MRD-104 controls, security invariants, and FCV-588 
   assert.doesNotMatch(fcvHtml, /MDC-2060|KODEN J2000/i);
 });
 
-test("Chay-MDC2060.bat mirrors Chay-FCV588.bat with AUD-02 safe delayed expansion, flat cmd.exe expansion safety, and /mdc2060 fallback", async () => {
+test("Chay-MDC2060.bat enforces CWD hijack hardening, flat-folder lookup, safe delayed expansion, flat cmd.exe safety, and /mdc2060 fallback", async () => {
   const batPath = path.join(ROOT, "Chay-MDC2060.bat");
   const st = await stat(batPath);
   assert.ok(st.isFile() && st.size > 100, "Chay-MDC2060.bat must exist and be non-empty");
   const bat = await readFile(batPath, "utf8");
 
   assert.match(bat, /^@echo off\r?\n/);
-  assert.match(bat, /setlocal EnableExtensions/);
-  assert.match(bat, /chcp 65001/);
+  assert.match(bat, /setlocal EnableExtensions\r?\nset "NoDefaultCurrentDirectoryInExePath=1"/);
+  assert.match(bat, /"%SystemRoot%\\System32\\chcp\.com" 65001 >nul 2>&1/);
+  assert.match(bat, /"%SystemRoot%\\System32\\where\.exe" node/);
+  assert.match(bat, /^:find_node\s*$/m);
+  assert.match(bat, /if \/i not "%%~dpN"=="%~dp0"/i);
+  assert.match(bat, /set "STANDALONE_HTML=%~dp0MDC-2060-Standalone\.html"/);
+  assert.match(bat, /if not exist "%STANDALONE_HTML%" set "STANDALONE_HTML=%~dp0dist\\MDC-2060-Standalone\.html"/);
   assert.match(bat, /dist\\MDC-2060-Standalone\.html/);
-  assert.match(bat, /tools\\build_mdc2060_standalone\.mjs/);
+  assert.match(bat, /"%NODE_EXE%" "%~dp0tools\\build_mdc2060_standalone\.mjs"/);
   assert.match(bat, /setlocal EnableDelayedExpansion/);
   assert.match(bat, /set "FILE_URI=!FILE_URI: =%%20!"/);
   assert.doesNotMatch(bat, /%%%%20%%/);
+  assert.doesNotMatch(bat, /^\s*chcp\s+65001/m);
+  assert.doesNotMatch(bat, /^\s*where\s+node\b/m);
+  assert.doesNotMatch(bat, /^\s*node\s+"%~dp0/m);
   assert.match(bat, /--app="%FILE_URI%" --window-size=1450,920/);
   assert.match(bat, /http:\/\/127\.0\.0\.1:4173\/mdc2060/);
-  assert.match(bat, /node "%~dp0tools\\server\.mjs"/);
+  assert.match(bat, /"%NODE_EXE%" "%~dp0tools\\server\.mjs"/);
   assert.match(bat, /goto :fallback_server/i);
   assert.match(bat, /^:fallback_server\s*$/m);
   assert.match(bat, /goto :missing_runtime/i);
@@ -1026,7 +1034,11 @@ test("Chay-MDC2060.bat mirrors Chay-FCV588.bat with AUD-02 safe delayed expansio
     );
   }
 
-  const serverNodeLine = parsed.lines.find(line => line.trimmed === 'node "%~dp0tools\\server.mjs"');
+  const buildNodeLine = parsed.lines.find(line => line.trimmed === '"%NODE_EXE%" "%~dp0tools\\build_mdc2060_standalone.mjs"');
+  assert.ok(buildNodeLine, "Expected resolved NODE_EXE standalone build command in Chay-MDC2060.bat");
+  assert.equal(buildNodeLine.depth, 0);
+
+  const serverNodeLine = parsed.lines.find(line => line.trimmed === '"%NODE_EXE%" "%~dp0tools\\server.mjs"');
   const exitErrLine = parsed.lines.find(line => /^exit\s+\/b\s+%errorlevel%$/i.test(line.trimmed));
   assert.ok(serverNodeLine, "Expected fallback server launch command in Chay-MDC2060.bat");
   assert.ok(exitErrLine, "Expected exit /b %errorlevel% in Chay-MDC2060.bat");

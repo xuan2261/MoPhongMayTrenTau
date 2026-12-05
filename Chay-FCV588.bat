@@ -1,48 +1,59 @@
 @echo off
 setlocal EnableExtensions
-chcp 65001 >nul 2>&1
+set "NoDefaultCurrentDirectoryInExePath=1"
+"%SystemRoot%\System32\chcp.com" 65001 >nul 2>&1
 cd /d "%~dp0"
 
-set "STANDALONE_HTML=%~dp0dist\FCV-588-Standalone.html"
+set "STANDALONE_HTML=%~dp0FCV-588-Standalone.html"
+if not exist "%STANDALONE_HTML%" set "STANDALONE_HTML=%~dp0dist\FCV-588-Standalone.html"
 
-if not exist "%STANDALONE_HTML%" (
-  where node >nul 2>&1
-  if not errorlevel 1 (
-    echo [FCV-588] Dang tao tep doc lap dist\FCV-588-Standalone.html ...
-    node "%~dp0tools\build_fcv588_standalone.mjs"
-  )
+if exist "%STANDALONE_HTML%" goto :launch_standalone
+call :find_node
+if not defined NODE_EXE goto :missing_runtime
+echo [FCV-588] Dang tao tep doc lap dist\FCV-588-Standalone.html ...
+"%NODE_EXE%" "%~dp0tools\build_fcv588_standalone.mjs"
+
+if not exist "%STANDALONE_HTML%" goto :fallback_server
+
+:launch_standalone
+set "FILE_URI=file:///%STANDALONE_HTML:\=/%"
+setlocal EnableDelayedExpansion
+set "FILE_URI=!FILE_URI:%%=%%25!"
+set "FILE_URI=!FILE_URI:#=%%23!"
+set "FILE_URI=!FILE_URI: =%%20!"
+for /f "delims=" %%U in ("!FILE_URI!") do (
+  endlocal
+  set "FILE_URI=%%U"
 )
-
-if exist "%STANDALONE_HTML%" (
-  set "FILE_URI=file:///%STANDALONE_HTML:\=/%"
-  setlocal EnableDelayedExpansion
-  set "FILE_URI=!FILE_URI: =%%20!"
-  for /f "delims=" %%U in ("!FILE_URI!") do (
-    endlocal
-    set "FILE_URI=%%U"
-  )
-  call :find_browser
-  if defined BROWSER_EXE (
-    echo [FCV-588] Mo cua so ung dung doc lap FURUNO FCV-588 ...
-    start "" "%BROWSER_EXE%" --app="%FILE_URI%" --window-size=1450,920
-    exit /b 0
-  )
-  echo [FCV-588] Mo dist\FCV-588-Standalone.html bang trinh duyet mac dinh ...
-  start "" "%STANDALONE_HTML%"
+call :find_browser
+if defined BROWSER_EXE (
+  echo [FCV-588] Mo cua so ung dung doc lap FURUNO FCV-588 ...
+  start "" "%BROWSER_EXE%" --app="%FILE_URI%" --window-size=1450,920
   exit /b 0
 )
+echo [FCV-588] Mo "%STANDALONE_HTML%" bang trinh duyet mac dinh ...
+start "" "%STANDALONE_HTML%"
+exit /b 0
 
-where node >nul 2>&1
-if not errorlevel 1 (
-  echo [FCV-588] Khoi dong may chu cuc bo http://127.0.0.1:4173 ...
-  start "" "http://127.0.0.1:4173"
-  node "%~dp0tools\server.mjs"
-  exit /b %errorlevel%
-)
+:fallback_server
+call :find_node
+if not defined NODE_EXE goto :missing_runtime
+echo [FCV-588] Khoi dong may chu cuc bo http://127.0.0.1:4173 ...
+start "" "http://127.0.0.1:4173"
+"%NODE_EXE%" "%~dp0tools\server.mjs"
+exit /b %errorlevel%
 
-echo [LOI] Khong tim thay dist\FCV-588-Standalone.html hoac Node.js.
+:missing_runtime
+echo [LOI] Khong tim thay FCV-588-Standalone.html, dist\FCV-588-Standalone.html hoac Node.js.
 pause
 exit /b 1
+
+:find_node
+set "NODE_EXE="
+for /f "delims=" %%N in ('""%SystemRoot%\System32\where.exe" node 2^>nul"') do (
+  if not defined NODE_EXE if /i not "%%~dpN"=="%~dp0" if exist "%%~fN" set "NODE_EXE=%%~fN"
+)
+goto :eof
 
 :find_browser
 set "BROWSER_EXE="

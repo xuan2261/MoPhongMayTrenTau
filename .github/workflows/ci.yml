@@ -48,44 +48,45 @@ jobs:
           cache-dependency-path: "requirements-dev.txt"
 
       - name: Install Python test dependencies
-        run: python -m pip install --upgrade pip && python -m pip install -r requirements-dev.txt
-
-      - name: Syntax & Node test suite
-        run: npm run check
-
-      - name: Python unit test suite
-        run: PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s test -v
+        run: python -m pip install -r requirements-dev.txt
 
       - name: Verify public runtime assets
         run: node tools/verify_public_runtime_assets.mjs
 
-      - name: Check public menu source atlas
-        run: node tools/build_fcv588_public_menu.mjs --check
+      - name: Python unit test suite
+        run: PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s test -v
 
-      - name: Check 64+D15 implementation status ledger
-        run: node tools/build_fcv588_public_acceptance.mjs --check
-
-      - name: Check public trace matrix
-        run: PYTHONDONTWRITEBYTECODE=1 python -B tools/build_fcv588_public_trace.py --check
-
-      - name: Check feature register draft
-        run: PYTHONDONTWRITEBYTECODE=1 python -B tools/build_fcv588_feature_register.py --check
-
-      - name: Run LCD boundary audit self-test & contract check
+      - name: Check FCV-588 CLI ledgers, boundary audit & visual atlas derivations
         run: |
+          node tools/build_fcv588_public_menu.mjs --check
+          node tools/build_fcv588_public_acceptance.mjs --check
+          PYTHONDONTWRITEBYTECODE=1 python -B tools/build_fcv588_public_trace.py --check
+          PYTHONDONTWRITEBYTECODE=1 python -B tools/build_fcv588_feature_register.py --check
           node tools/fcv588_lcd_boundary_audit.mjs --self-test
           node tools/fcv588_lcd_boundary_audit.mjs >/dev/null
-
-      - name: Check V27 & V28 visual atlas derivations
-        run: |
           PYTHONDONTWRITEBYTECODE=1 python -B tools/build_fcv588_visual_atlas.py --check --checkpoint V27
           PYTHONDONTWRITEBYTECODE=1 python -B tools/build_fcv588_visual_atlas.py --check --checkpoint V28
 
-      - name: Check & build standalone HTML packages (FCV-588 & MDC-2060)
+      - name: FCV-588 Electron package unit tests
+        run: npm --prefix apps/fcv588-electron-p30 test
+
+      - name: FAR-2127 E2E harness self-test
+        run: node tools/run_far2127_e2e.mjs --self-test
+
+      - name: Check & build standalone HTML packages (FCV-588, MDC-2060 & FAR-2127)
         run: |
           node tools/build_fcv588_standalone.mjs --check
+          node tools/build_fcv588_standalone.mjs
           node tools/build_mdc2060_standalone.mjs --check
           node tools/build_mdc2060_standalone.mjs
+          node tools/build_far2127_standalone.mjs --check
+          node tools/build_far2127_standalone.mjs
+
+      - name: Syntax & Node test suite
+        run: npm run syntax && node --test --test-concurrency=1 test/*.test.mjs
 
       - name: MDC-2060 opaque-box E2E suite (Tiers 1–4)
         run: npm run test:e2e:mdc2060
+
+      - name: FAR-2127 opaque-box E2E suite (Tiers 1–4)
+        run: npm run test:e2e:far2127

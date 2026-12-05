@@ -37,8 +37,15 @@ test("AUD-01..AUD-10: runtime, Electron F11 sync, batch space-path URI, and stan
   assert.match(app, /let next = wasPowered \? reset\(adapter, scenario\) : session;/);
   assert.doesNotMatch(app, /send\(\{kind:\s*"restore-settings",\s*settings:\s*imported\.settings\}\)/);
 
-  // AUD-02: Windows .bat avoids broken double-percent call set and uses scoped EnableDelayedExpansion
+  // AUD-02: Windows .bat avoids broken double-percent call set, enforces CWD hijack hardening & flat-folder lookup
+  assert.match(bat, /setlocal EnableExtensions\r?\nset "NoDefaultCurrentDirectoryInExePath=1"/);
+  assert.match(bat, /"%SystemRoot%\\System32\\chcp\.com" 65001 >nul 2>&1/);
+  assert.match(bat, /"%SystemRoot%\\System32\\where\.exe" node/);
+  assert.match(bat, /set "STANDALONE_HTML=%~dp0FCV-588-Standalone\.html"/);
+  assert.match(bat, /if not exist "%STANDALONE_HTML%" set "STANDALONE_HTML=%~dp0dist\\FCV-588-Standalone\.html"/);
   assert.match(bat, /setlocal EnableDelayedExpansion/);
+  assert.match(bat, /set "FILE_URI=!FILE_URI:%%=%%25!"/);
+  assert.match(bat, /set "FILE_URI=!FILE_URI:#=%%23!"/);
   assert.match(bat, /set "FILE_URI=!FILE_URI: =%%20!"/);
   assert.doesNotMatch(bat, /%%%%20%%/);
 

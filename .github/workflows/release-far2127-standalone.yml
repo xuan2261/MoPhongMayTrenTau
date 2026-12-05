@@ -1,0 +1,120 @@
+name: Release FAR-2127 Standalone Pre-release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["far2127-v*"]
+
+permissions:
+  contents: write
+
+env:
+  GIT_LFS_SKIP_SMUDGE: "1"
+
+jobs:
+  release-standalone-far2127:
+    name: Build & Publish FAR-2127 Standalone HTML Pre-release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git longpaths and skip LFS smudge
+        run: |
+          git config --global core.longpaths true
+          git config --global filter.lfs.smudge "git-lfs smudge --skip -- %f"
+          git config --global filter.lfs.process "git-lfs filter-process --skip"
+
+      - name: Checkout repository (without LFS blobs)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify public runtime assets & build single-file FAR-2127 Standalone HTML
+        run: |
+          node tools/verify_public_runtime_assets.mjs
+          node tools/build_far2127_standalone.mjs --check
+          node tools/build_far2127_standalone.mjs
+
+      - name: Verify deterministic bundle & generate SHA256SUMS
+        run: |
+          mkdir -p dist/far2127-release
+          cp dist/FAR-2127-Standalone.html dist/far2127-release/FAR-2127-Standalone.html
+          cp Chay-FAR2127.bat dist/far2127-release/Chay-FAR2127.bat
+          (
+            cd dist/far2127-release
+            sha256sum FAR-2127-Standalone.html Chay-FAR2127.bat > SHA256SUMS-FAR2127.txt
+          )
+          cat dist/far2127-release/SHA256SUMS-FAR2127.txt
+          ls -lh dist/far2127-release/
+
+      - name: Upload FAR-2127 Standalone Offline Package Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FAR-2127-Standalone-Offline-HTML
+          if-no-files-found: error
+          path: |
+            dist/far2127-release/FAR-2127-Standalone.html
+            dist/far2127-release/Chay-FAR2127.bat
+            dist/far2127-release/SHA256SUMS-FAR2127.txt
+
+      - name: Publish GitHub Pre-release (on far2127-v* tag)
+        if: startsWith(github.ref, 'refs/tags/far2127-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          SHA_HTML="$(awk '$2 == "FAR-2127-Standalone.html" {print $1}' dist/far2127-release/SHA256SUMS-FAR2127.txt)"
+          SHA_BAT="$(awk '$2 == "Chay-FAR2127.bat" {print $1}' dist/far2127-release/SHA256SUMS-FAR2127.txt)"
+          SIZE_HTML="$(wc -c < dist/far2127-release/FAR-2127-Standalone.html | tr -d ' ')"
+          cat <<'NOTES' > dist/far2127-release/RELEASE_NOTES.tpl.md
+          ## FURUNO FAR-2127 — Trình Mô Phỏng Radar Hàng Hải Độc Lập (`{{TAG}}` — Pre-release / HOLD)
+
+          > **Cảnh báo quản trị & an toàn bắt buộc (`releaseApproval: HOLD`):**
+          > `PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`
+          > Phần mềm mô phỏng phục vụ giảng dạy và thẩm định phòng máy độc lập; **chưa kiểm chứng trên phần cứng/firmware thiết bị thật (`firmwareVersion: null`)**, không kết nối RF/NMEA/AIS thực và **tuyệt đối không dùng để dẫn tàu**.
+
+          ### Tải về & Chạy ngay 100% Offline (Không cần cài Node.js)
+          1. **`FAR-2127-Standalone.html`** ({{SIZE_HTML}} bytes, khóa cứng CSP offline `connect-src 'none'`, 34 ES module nội tuyến): Mở trực tiếp bằng Microsoft Edge / Google Chrome trên Windows, macOS hoặc Linux.
+          2. **`Chay-FAR2127.bat`** (Windows 1-click launcher): Tải **cùng một thư mục** với `FAR-2127-Standalone.html` (ví dụ `Downloads\` hoặc USB lớp học) rồi nhấp đúp để mở ngay cửa sổ ứng dụng độc lập Edge/Chrome (`--app=`) mà không cần cài Node.js.
+          3. **`SHA256SUMS-FAR2127.txt`**: Mã băm kiểm tra toàn vẹn tệp trước khi chép vào phòng máy.
+
+          ### Phạm vi huấn luyện tích hợp trong bản Pre-release này
+          - **Màn hình SXGA `1280×1024` & Bàn điều khiển kép `RCU-014` / `RCU-015`:** 49 phím/núm/trackball, 51 vùng tương tác trên màn hình, 9 nhóm / 98 mục Menu, 6 bảng màu đạt chuẩn tương phản WCAG AA (`>= 4.5:1`), song ngữ **Tiếng Việt / English**.
+          - **Mô phỏng tín hiệu Radar & ARPA/AIS:** Lưới phản xạ cực `360×200`, A/C SEA, A/C RAIN, IR, ES/EAV, Echo Trails, EBL1/2 (+ Offset), VRM1/2, Parallel Index (PI1–PI4), 100 mục tiêu ARPA, 1000 mục tiêu AIS, TT/AIS `[FUSION]`, Static & Dynamic Trial Maneuver, Guard Zone 1/2, SART 12 chấm, PM-31 và Watch/Anchor Alarm.
+          - **05 Kịch bản hàng hải & 08 Bài học chấm điểm Replay (`FAR2127-LEARN-01..08`):** Gồm 4 kịch bản FAR-2127 chuyên biệt + 1 kịch bản đồng bộ cầu tàu dùng chung (`bridge-coastal-traffic-001`) với FCV-588 và MDC-2060.
+          - **Hồ sơ thẩm định giảng viên:** Xem `docs/evidence/FAR-2127.md` trong kho mã nguồn để đối chiếu phần cứng thật / tài liệu `OME-35190-U5` trước khi mở khoá `HOLD`.
+
+          ### Mã kiểm tra toàn vẹn (SHA-256)
+          - `FAR-2127-Standalone.html`: `{{SHA_HTML}}`
+          - `Chay-FAR2127.bat`: `{{SHA_BAT}}`
+          NOTES
+          TAG="$TAG" SHA_HTML="$SHA_HTML" SHA_BAT="$SHA_BAT" SIZE_HTML="$SIZE_HTML" node -e '
+            const fs = require("node:fs");
+            let tpl = fs.readFileSync("dist/far2127-release/RELEASE_NOTES.tpl.md", "utf8");
+            for (const k of ["TAG", "SHA_HTML", "SHA_BAT", "SIZE_HTML"]) {
+              tpl = tpl.replaceAll("{{" + k + "}}", process.env[k] || "");
+            }
+            fs.writeFileSync("dist/far2127-release/RELEASE_NOTES.md", tpl, "utf8");
+          '
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --prerelease \
+              --title "FURUNO FAR-2127 Standalone Simulator ($TAG — TRAINING ONLY / HOLD)" \
+              --notes-file dist/far2127-release/RELEASE_NOTES.md
+            gh release upload "$TAG" \
+              "dist/far2127-release/FAR-2127-Standalone.html" \
+              "dist/far2127-release/Chay-FAR2127.bat" \
+              "dist/far2127-release/SHA256SUMS-FAR2127.txt" \
+              --clobber
+          else
+            gh release create "$TAG" \
+              "dist/far2127-release/FAR-2127-Standalone.html" \
+              "dist/far2127-release/Chay-FAR2127.bat" \
+              "dist/far2127-release/SHA256SUMS-FAR2127.txt" \
+              --prerelease \
+              --title "FURUNO FAR-2127 Standalone Simulator ($TAG — TRAINING ONLY / HOLD)" \
+              --notes-file dist/far2127-release/RELEASE_NOTES.md
+          fi
