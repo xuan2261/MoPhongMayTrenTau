@@ -1,0 +1,120 @@
+name: Release MDC-2060 Standalone Pre-release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["mdc2060-v*"]
+
+permissions:
+  contents: write
+
+env:
+  GIT_LFS_SKIP_SMUDGE: "1"
+
+jobs:
+  release-standalone-mdc2060:
+    name: Build & Publish MDC-2060 Standalone HTML Pre-release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git longpaths and skip LFS smudge
+        run: |
+          git config --global core.longpaths true
+          git config --global filter.lfs.smudge "git-lfs smudge --skip -- %f"
+          git config --global filter.lfs.process "git-lfs filter-process --skip"
+
+      - name: Checkout repository (without LFS blobs)
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify public runtime assets & build single-file MDC-2060 Standalone HTML
+        run: |
+          node tools/verify_public_runtime_assets.mjs
+          node tools/build_mdc2060_standalone.mjs --check
+          node tools/build_mdc2060_standalone.mjs
+
+      - name: Verify deterministic bundle & generate SHA256SUMS
+        run: |
+          mkdir -p dist/mdc2060-release
+          cp dist/MDC-2060-Standalone.html dist/mdc2060-release/MDC-2060-Standalone.html
+          cp Chay-MDC2060.bat dist/mdc2060-release/Chay-MDC2060.bat
+          (
+            cd dist/mdc2060-release
+            sha256sum MDC-2060-Standalone.html Chay-MDC2060.bat > SHA256SUMS-MDC2060.txt
+          )
+          cat dist/mdc2060-release/SHA256SUMS-MDC2060.txt
+          ls -lh dist/mdc2060-release/
+
+      - name: Upload MDC-2060 Standalone Offline Package Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MDC-2060-Standalone-Offline-HTML
+          if-no-files-found: error
+          path: |
+            dist/mdc2060-release/MDC-2060-Standalone.html
+            dist/mdc2060-release/Chay-MDC2060.bat
+            dist/mdc2060-release/SHA256SUMS-MDC2060.txt
+
+      - name: Publish GitHub Pre-release (on mdc2060-v* tag)
+        if: startsWith(github.ref, 'refs/tags/mdc2060-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          SHA_HTML="$(awk '$2 == "MDC-2060-Standalone.html" {print $1}' dist/mdc2060-release/SHA256SUMS-MDC2060.txt)"
+          SHA_BAT="$(awk '$2 == "Chay-MDC2060.bat" {print $1}' dist/mdc2060-release/SHA256SUMS-MDC2060.txt)"
+          SIZE_HTML="$(wc -c < dist/mdc2060-release/MDC-2060-Standalone.html | tr -d ' ')"
+          cat <<'NOTES' > dist/mdc2060-release/RELEASE_NOTES.tpl.md
+          ## KODEN MDC-2060 — Trình Mô Phỏng Radar Hàng Hải Độc Lập (`{{TAG}}` — Pre-release / HOLD)
+
+          > **Cảnh báo quản trị & an toàn bắt buộc (`releaseApproval: HOLD`):**
+          > `PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`
+          > Phần mềm mô phỏng phục vụ giảng dạy và thẩm định phòng máy độc lập; **chưa kiểm chứng trên phần cứng/firmware thiết bị thật (`firmwareVersion: null`)**, giữ nguyên ràng buộc bản quyền tài liệu KODEN (`PERMISSION_REQUIRED_FOR_AI_PROCESSING`), không kết nối RF/NMEA/AIS thực và **tuyệt đối không dùng để dẫn tàu**.
+
+          ### Tải về & Chạy ngay 100% Offline (Không cần cài Node.js)
+          1. **`MDC-2060-Standalone.html`** ({{SIZE_HTML}} bytes, khóa cứng CSP offline `connect-src 'none'`, 30 ES module nội tuyến): Mở trực tiếp bằng Microsoft Edge / Google Chrome trên Windows, macOS hoặc Linux.
+          2. **`Chay-MDC2060.bat`** (Windows 1-click launcher): Tải **cùng một thư mục** với `MDC-2060-Standalone.html` (ví dụ `Downloads\` hoặc USB lớp học) rồi nhấp đúp để mở ngay cửa sổ ứng dụng độc lập Edge/Chrome (`--app=`) mà không cần cài Node.js.
+          3. **`SHA256SUMS-MDC2060.txt`**: Mã băm kiểm tra toàn vẹn tệp trước khi chép vào phòng máy.
+
+          ### Phạm vi huấn luyện tích hợp trong bản Pre-release này
+          - **Màn hình dọc `MRD-104` (`480×640`) & Anten `RB717A` (6 kW):** 18 phím/núm vật lý + con trỏ PPI, 18 thang đo `0.0625–64 NM`, 4 chế độ hướng (`H-UP`, `N-UP`, `C-UP`, `W-UP`), `RM`/`TM`, 3 bố cục (`PPI`, `PPI/PPI`, `PPI/NAV`), 12 nhóm / 57 mục Menu (Main + System), 4 bảng màu gốc (`DAY`, `NIGHT`, `GREEN`, `WHITE`), song ngữ **Tiếng Việt / English**.
+          - **Mô phỏng tín hiệu Radar & ATA/AIS:** Lưới phản xạ cực `360×160`, `GAIN`/`STC`/`FTC`/`IR`/`EXP`, bóng khuất địa hình, `EBL1/2`, `VRM1/2`, đường chỉ số `PI`, đo 2 điểm, `HL OFF`, 50 mục tiêu ATA (`$RATTM`), 100 mục tiêu AIS và vùng cảnh giới `Guard Zone` (`IN`/`OUT`).
+          - **03 Kịch bản hàng hải & 07 Bài học chấm điểm Replay (`MDC2060-LEARN-01..07`):** Gồm 2 kịch bản MDC-2060 chuyên biệt + 1 kịch bản đồng bộ cầu tàu dùng chung (`bridge-coastal-traffic-001`) với FCV-588 và FAR-2127.
+          - **Hồ sơ thẩm định giảng viên:** Xem `docs/evidence/MDC-2060.md` trong kho mã nguồn để đối chiếu phần cứng thật / bản manual phù hợp (`Rev14` vs `Rev15`) trước khi mở khoá `HOLD`.
+
+          ### Mã kiểm tra toàn vẹn (SHA-256)
+          - `MDC-2060-Standalone.html`: `{{SHA_HTML}}`
+          - `Chay-MDC2060.bat`: `{{SHA_BAT}}`
+          NOTES
+          TAG="$TAG" SHA_HTML="$SHA_HTML" SHA_BAT="$SHA_BAT" SIZE_HTML="$SIZE_HTML" node -e '
+            const fs = require("node:fs");
+            let tpl = fs.readFileSync("dist/mdc2060-release/RELEASE_NOTES.tpl.md", "utf8");
+            for (const k of ["TAG", "SHA_HTML", "SHA_BAT", "SIZE_HTML"]) {
+              tpl = tpl.replaceAll("{{" + k + "}}", process.env[k] || "");
+            }
+            fs.writeFileSync("dist/mdc2060-release/RELEASE_NOTES.md", tpl, "utf8");
+          '
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --prerelease \
+              --title "KODEN MDC-2060 Standalone Simulator ($TAG — TRAINING ONLY / HOLD)" \
+              --notes-file dist/mdc2060-release/RELEASE_NOTES.md
+            gh release upload "$TAG" \
+              "dist/mdc2060-release/MDC-2060-Standalone.html" \
+              "dist/mdc2060-release/Chay-MDC2060.bat" \
+              "dist/mdc2060-release/SHA256SUMS-MDC2060.txt" \
+              --clobber
+          else
+            gh release create "$TAG" \
+              "dist/mdc2060-release/MDC-2060-Standalone.html" \
+              "dist/mdc2060-release/Chay-MDC2060.bat" \
+              "dist/mdc2060-release/SHA256SUMS-MDC2060.txt" \
+              --prerelease \
+              --title "KODEN MDC-2060 Standalone Simulator ($TAG — TRAINING ONLY / HOLD)" \
+              --notes-file dist/mdc2060-release/RELEASE_NOTES.md
+          fi
