@@ -219,15 +219,25 @@ export const TESTS = [
   },
   {
     id: "T2-091",
-    name: "device-register.json: Remaining 4 Devices Strictly NOT_STARTED & KODEN J2000 identity-HOLD",
+    name: "device-register.json: Registered Adapters & Remaining 3 Devices Strictly NOT_STARTED & KODEN J2000 identity-HOLD",
     features: [35],
     async run() {
       const reg = await readWorkspaceJson("docs/evidence/device-register.json");
       assert.equal(reg.devices[1].profileId, "koden.mdc2060.mrd104");
+      assert.equal(reg.devices[2].profileId, "furuno.far2127.rcu014_015");
+      assert.equal(reg.devices[2].implementationStatus, "F1_PUBLIC_REFERENCE_PARTIAL");
+      assert.equal(reg.devices[2].releaseApproval, "HOLD");
+      assert.equal(reg.devices[2].firmwareVersion, null);
+      assert.equal(reg.devices[2].assetLicenseClearance, false);
+      const registeredIds = new Set([
+        "furuno.fcv588.cv588e",
+        "koden.mdc2060.mrd104",
+        "furuno.far2127.rcu014_015",
+      ]);
       const others = reg.devices.filter(
-        d => d.profileId !== "furuno.fcv588.cv588e" && d.profileId !== "koden.mdc2060.mrd104",
+        d => !registeredIds.has(d.profileId),
       );
-      assert.equal(others.length, 4);
+      assert.equal(others.length, 3);
       for (const d of others) {
         assert.equal(d.implementationStatus, "NOT_STARTED", `${d.profileId} must stay NOT_STARTED`);
         assert.equal(d.profileRevision, null);

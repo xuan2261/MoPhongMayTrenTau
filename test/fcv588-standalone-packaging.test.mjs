@@ -312,6 +312,7 @@ test("Electron sync, offline bundle security gates, Windows installer configs, l
   assert.ok(Object.hasOwn(manifest.files, "src/devices/fcv588/scenarios.mjs"));
   assert.ok(Object.hasOwn(manifest.files, "web/desktop-settings.mjs"));
   assert.equal(Object.keys(manifest.files).some(k => k.includes("/mdc2060/")), false);
+  assert.equal(Object.keys(manifest.files).some(k => k.includes("/far2127/")), false);
 
   // Verify Electron main.cjs and builder configuration contracts
   const mainCjs = await readFile(path.join(ROOT, "apps/fcv588-electron-p30/desktop/main.cjs"), "utf8");

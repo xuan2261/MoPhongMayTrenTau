@@ -4,6 +4,7 @@ import {readFile} from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {FCV588_ADAPTER} from "../src/devices/fcv588/adapter.mjs";
 import {MDC2060_ADAPTER} from "../src/devices/mdc2060/adapter.mjs";
+import {FAR2127_ADAPTER} from "../src/devices/far2127/adapter.mjs";
 import {fingerprint} from "../src/core/protocol.mjs";
 
 const registerPath = fileURLToPath(new URL("../docs/evidence/device-register.json", import.meta.url));
@@ -18,7 +19,7 @@ test("evidence register is explicit about 6 devices and rejects unsupported rele
 });
 
 test("model and evidence registration cannot drift silently", () => {
-  for (const adapter of [FCV588_ADAPTER, MDC2060_ADAPTER]) {
+  for (const adapter of [FCV588_ADAPTER, MDC2060_ADAPTER, FAR2127_ADAPTER]) {
     const evidence = register.devices.find(d => d.profileId === adapter.id);
     assert.ok(evidence, `missing register entry for ${adapter.id}`);
     assert.equal(evidence.profileRevision, adapter.revision);
@@ -36,12 +37,20 @@ test("model and evidence registration cannot drift silently", () => {
   assert.equal(mdcEvidence.evidencePack, null);
   assert.match(mdcEvidence.manualRights, /RESTRICTED_REFERENCE_ONLY/);
   assert.match(mdcEvidence.manualRights, /PERMISSION_REQUIRED_FOR_AI_PROCESSING/);
+
+  const farEvidence = register.devices[2];
+  assert.equal(farEvidence.profileId, FAR2127_ADAPTER.id);
+  assert.equal(farEvidence.controllerVariant, "RCU-014/RCU-015");
+  assert.deepEqual(farEvidence.controllerCandidates, ["RCU-014", "RCU-015"]);
+  assert.equal(farEvidence.manualRevision, null);
+  assert.equal(farEvidence.evidencePack, null);
+  assert.match(farEvidence.manualRights, /RESTRICTED_REFERENCE_ONLY/);
 });
 
 test("other variants are held until model, hardware and version resolved", () => {
-  const registeredIds = new Set([FCV588_ADAPTER.id, MDC2060_ADAPTER.id]);
+  const registeredIds = new Set([FCV588_ADAPTER.id, MDC2060_ADAPTER.id, FAR2127_ADAPTER.id]);
   const unverified = register.devices.filter(d => !registeredIds.has(d.profileId));
-  assert.equal(unverified.length, 4);
+  assert.equal(unverified.length, 3);
   assert.ok(unverified.every(d => d.firmwareVersion === null && d.implementationStatus === "NOT_STARTED"));
   assert.ok(unverified.every(d => d.profileRevision === null && d.controllerVariant === null));
   assert.match(register.devices.find(d => d.profileId.includes("j2000")).evidenceStatus, /identity-HOLD/);

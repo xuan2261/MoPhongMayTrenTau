@@ -45,11 +45,11 @@
       "assetLicenseClearance": false
     },
     {
-      "profileId": "furuno.far2127.pending",
+      "profileId": "furuno.far2127.rcu014_015",
       "manufacturer": "FURUNO",
       "model": "FAR-2127",
       "deviceClass": "radar",
-      "controllerVariant": null,
+      "controllerVariant": "RCU-014/RCU-015",
       "controllerCandidates": ["RCU-014", "RCU-015"],
       "firmwareVersion": null,
       "manualRevision": null,
@@ -59,10 +59,10 @@
       ],
       "manualRights": "RESTRICTED_REFERENCE_ONLY",
       "evidencePack": null,
-      "evidenceStatus": "controller-variant-unconfirmed",
+      "evidenceStatus": "public-reference-hardware-unverified",
       "releaseApproval": "HOLD",
-      "implementationStatus": "NOT_STARTED",
-      "profileRevision": null,
+      "implementationStatus": "F1_PUBLIC_REFERENCE_PARTIAL",
+      "profileRevision": "public-reference-v1",
       "assetLicenseClearance": false
     },
     {
