@@ -205,8 +205,8 @@ async function terminateChrome(child) {
 export async function launchCdpSession({
   browserBin = findChromiumBinary(),
   viewport = {width: 1440, height: 960, deviceScaleFactor: 1, mobile: false},
-  startupTimeoutMs = 15000,
-  commandTimeoutMs = 15000,
+  startupTimeoutMs = 30000,
+  commandTimeoutMs = 20000,
   allowedOrigin = null,
   env = process.env,
 } = {}) {

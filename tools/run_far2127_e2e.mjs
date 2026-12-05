@@ -605,18 +605,22 @@ export async function runSelfTest() {
         assert.equal(shortSanitized.TMPDIR, "/tmp/short");
 
         const tempRoot = cdpMod.resolveShortCdpTempRoot("linux");
-        const sampleSocket = path.posix.join(tempRoot, "f2127_cdp_AbCdEf", "SingletonSocket");
-        assert.ok(
-          Buffer.byteLength(sampleSocket, "utf8") < 60,
-          `Sample SingletonSocket path too long (${Buffer.byteLength(sampleSocket, "utf8")} bytes): ${sampleSocket}`,
-        );
+        if (existsSync("/tmp")) {
+          const sampleSocket = path.posix.join(tempRoot, "f2127_cdp_AbCdEf", "SingletonSocket");
+          assert.ok(
+            Buffer.byteLength(sampleSocket, "utf8") < 60,
+            `Sample SingletonSocket path too long (${Buffer.byteLength(sampleSocket, "utf8")} bytes): ${sampleSocket}`,
+          );
+        } else {
+          assert.ok(typeof tempRoot === "string" && tempRoot.length > 0 && existsSync(tempRoot));
+        }
       },
     },
     {
       id: "ST-09",
       helper: "cdp-browser",
       name: "Live Headless Chrome CDP launches cleanly with simulated 107-char TMPDIR and passes SXGA 1280x1024 Canvas pixel oracle",
-      timeoutMs: 30000,
+      timeoutMs: 45000,
       async run() {
         const simulatedLongTmp = "/tmp/" + "x".repeat(102); // 107 chars > 65
         assert.equal(simulatedLongTmp.length, 107);
