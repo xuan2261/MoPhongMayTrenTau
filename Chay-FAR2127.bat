@@ -4,7 +4,8 @@ set "NoDefaultCurrentDirectoryInExePath=1"
 "%SystemRoot%\System32\chcp.com" 65001 >nul 2>&1
 cd /d "%~dp0"
 
-set "STANDALONE_HTML=%~dp0dist\FAR-2127-Standalone.html"
+set "STANDALONE_HTML=%~dp0FAR-2127-Standalone.html"
+if not exist "%STANDALONE_HTML%" set "STANDALONE_HTML=%~dp0dist\FAR-2127-Standalone.html"
 
 if exist "%STANDALONE_HTML%" goto :launch_standalone
 call :find_node
@@ -30,7 +31,7 @@ if defined BROWSER_EXE (
   start "" "%BROWSER_EXE%" --app="%FILE_URI%" --window-size=1450,920
   exit /b 0
 )
-echo [FAR-2127] Mo dist\FAR-2127-Standalone.html bang trinh duyet mac dinh ...
+echo [FAR-2127] Mo "%STANDALONE_HTML%" bang trinh duyet mac dinh ...
 start "" "%STANDALONE_HTML%"
 exit /b 0
 
@@ -43,7 +44,7 @@ start "" "http://127.0.0.1:4173/far2127"
 exit /b %errorlevel%
 
 :missing_runtime
-echo [LOI] Khong tim thay dist\FAR-2127-Standalone.html hoac Node.js.
+echo [LOI] Khong tim thay FAR-2127-Standalone.html, dist\FAR-2127-Standalone.html hoac Node.js.
 pause
 exit /b 1
 

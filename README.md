@@ -63,7 +63,7 @@ Mô phỏng độc lập **Radar hàng hải FURUNO FAR-2127** (màn hình ngang
 
 ### Chạy nhanh & Kiểm thử cục bộ (FAR-2127)
 
-- **Windows (nhấp đúp 1 chạm):** `Chay-FAR2127.bat` — Tự biên dịch `dist\FAR-2127-Standalone.html` nếu chưa có và mở cửa sổ ứng dụng độc lập (dự phòng máy chủ cục bộ `http://127.0.0.1:4173/far2127`).
+- **Windows (nhấp đúp 1 chạm):** `Chay-FAR2127.bat` — Ưu tiên mở `FAR-2127-Standalone.html` đặt cùng thư mục (không cần Node.js khi tải từ GitHub Pre-release), hoặc tự biên dịch `dist\FAR-2127-Standalone.html` trong kho mã nguồn (dự phòng máy chủ cục bộ `http://127.0.0.1:4173/far2127`).
 - **Dòng lệnh đa nền tảng (Node.js 22+):**
   ```bash
   npm run build:standalone:far2127   # Xuất dist/FAR-2127-Standalone.html (importmap far2127://, CSP connect-src 'none')
@@ -76,9 +76,9 @@ Mô phỏng độc lập **Radar hàng hải FURUNO FAR-2127** (màn hình ngang
 - **Màn hình ngang `MU-201CR` SXGA (`1280×1024`) & Hai bàn điều khiển `RCU-014` / `RCU-015`:** 51 ô tương tác trực tiếp trên màn hình (chuột trái `LEFT` / cuộn `WHEEL` / chuột phải `RIGHT` kèm `Guidance Box`), 6 bảng màu (`DAY`/`DUSK`/`NIGHT` × `GRY`/`BLU`), chuyển đổi trực tiếp giữa bàn phím đầy đủ `RCU-014` (6 núm xoay chuyên dụng + phím số `1–9, 0` + phím mục tiêu) và cụm bi lăn gọn `RCU-015`, 11 thang IMO / 18 thang Non-IMO (`0.125–120 NM`), sấy magnetron 180 giây chuẩn kèm tùy chọn `Fast Warm-Up 5s` / `Skip Warm-Up`.
 - **Động cơ tín hiệu radar cực (`360×200`) & Bộ lọc DSP:** Phản xạ địa hình/phao/racon, bóng khuất địa hình, 2 vùng mù anten, phản xạ vòng 2, bộ lọc `GAIN` / `A/C SEA` / `A/C RAIN` / `TUNE` / `IR` / `ES` / `EAV` / `NOISE` / `2ND` / `WIPER` / `SART` (12 chấm thẳng hàng) / `PICTURE`, vệt mục tiêu `REL`/`TRUE`, bộ kiểm tra hiệu năng `PM-31`, `EBL1/2` + `EBL OFFSET`, `VRM1/2`, `PI1–4` (`2/3/6` đường), `Off-Center` (75%) và `2× ZOOM`.
 - **ARPA/TT 100 mục tiêu, Trial Maneuver & AIS 1000 mục tiêu:** Bắt mục tiêu thủ công và tự động (`AZ1`/`AZ2`), `CPA`/`TCPA`/`BCR`/`BCT`, mục tiêu chuẩn `REF (R)`, thử điều động `STATIC`/`DYNAMIC` không làm biến đổi thế giới thực, kết hợp mục tiêu `[FUSION]`, 2 vùng cảnh giới `GUARD 1/2`, báo thức ca `WATCH`, neo `ANCHOR WATCH`, trình đơn chính `1–9` và phát bản tin `$RATTM`/`$RATTD`/`$RAOSD`/`$RARSD`/`$RAALR`.
-- **Liên thông cầu tàu 3 máy & Giảng dạy D15:** Đồng bộ thời gian thực `FCV-588 + MDC-2060 + FAR-2127`, song ngữ `VI/EN`, không gian `Focus Mode` (`0.00px` CLS), bảng giảng viên D15 5 tab độc lập ngoài viền màn hình (4 kịch bản hàng hải, 8 bài học chấm điểm tất định `FAR2127-LEARN-01..08`, Lưu/Nạp cấu hình JSON an toàn và xác minh `Replay` tất định).
+- **Liên thông cầu tàu 3 máy & Giảng dạy D15:** Đồng bộ thời gian thực `FCV-588 + MDC-2060 + FAR-2127`, song ngữ `VI/EN`, không gian `Focus Mode` (`0.00px` CLS), bảng giảng viên D15 5 tab độc lập ngoài viền màn hình (4 kịch bản FAR-2127 + 1 kịch bản đồng bộ cầu tàu, 8 bài học chấm điểm tất định `FAR2127-LEARN-01..08`, Lưu/Nạp cấu hình JSON an toàn và xác minh `Replay` tất định).
 
-> **Lưu ý an toàn & trung thực bắt buộc:** Bản mô phỏng chỉ dùng cho huấn luyện (`PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`, `releaseApproval: HOLD`, `firmwareVersion: null`, `assetLicenseClearance: false`), không chứa tài liệu/nhị phân OEM và tuyệt đối không dùng cho hàng hải thực tế.
+> **Lưu ý an toàn & trung thực bắt buộc:** Bản mô phỏng chỉ dùng cho huấn luyện (`PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`, `releaseApproval: HOLD`, `firmwareVersion: null`, `assetLicenseClearance: false`), không chứa tài liệu/nhị phân OEM và tuyệt đối không dùng cho hàng hải thực tế. Xem hồ sơ thẩm định và checklist gỡ `HOLD` tại [`docs/evidence/FAR-2127.md`](docs/evidence/FAR-2127.md).
 
 ---
 
