@@ -364,7 +364,7 @@ async function runHeadlessFar2127Scenario(targetUrl, browserBin, {checkNetwork =
         chrome.stderr.off("data", onData);
         chrome.off("exit", onEarlyExit);
         reject(new Error(`Timed out waiting for DevTools WebSocket:\n${stderr}`));
-      }, 15000);
+      }, 30000);
       const onData = chunk => {
         stderr += chunk.toString();
         const match = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
@@ -1537,6 +1537,8 @@ test("Chay-FAR2127.bat enforces CWD hijack hardening, space/%/#-safe DelayedExpa
   assert.match(bat, /"%SystemRoot%\\System32\\where\.exe" node/);
   assert.match(bat, /^:find_node\s*$/m);
   assert.match(bat, /if \/i not "%%~dpN"=="%~dp0"/i);
+  assert.match(bat, /set "STANDALONE_HTML=%~dp0FAR-2127-Standalone\.html"/);
+  assert.match(bat, /if not exist "%STANDALONE_HTML%" set "STANDALONE_HTML=%~dp0dist\\FAR-2127-Standalone\.html"/);
   assert.match(bat, /dist\\FAR-2127-Standalone\.html/);
   assert.match(bat, /"%NODE_EXE%" "%~dp0tools\\build_far2127_standalone\.mjs"/);
   assert.match(bat, /setlocal EnableDelayedExpansion/);

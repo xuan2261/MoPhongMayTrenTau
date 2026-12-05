@@ -18,7 +18,7 @@ test("evidence register is explicit about 6 devices and rejects unsupported rele
   assert.ok(register.devices.every(d => d.assetLicenseClearance === false));
 });
 
-test("model and evidence registration cannot drift silently", () => {
+test("model and evidence registration cannot drift silently", async () => {
   for (const adapter of [FCV588_ADAPTER, MDC2060_ADAPTER, FAR2127_ADAPTER]) {
     const evidence = register.devices.find(d => d.profileId === adapter.id);
     assert.ok(evidence, `missing register entry for ${adapter.id}`);
@@ -43,8 +43,14 @@ test("model and evidence registration cannot drift silently", () => {
   assert.equal(farEvidence.controllerVariant, "RCU-014/RCU-015");
   assert.deepEqual(farEvidence.controllerCandidates, ["RCU-014", "RCU-015"]);
   assert.equal(farEvidence.manualRevision, null);
-  assert.equal(farEvidence.evidencePack, null);
+  assert.equal(farEvidence.evidencePack, "docs/evidence/FAR-2127.md");
   assert.match(farEvidence.manualRights, /RESTRICTED_REFERENCE_ONLY/);
+  for (const device of register.devices) {
+    if (device.evidencePack !== null) {
+      const packText = await readFile(fileURLToPath(new URL(`../${device.evidencePack}`, import.meta.url)), "utf8");
+      assert.ok(packText.length > 100, `evidencePack ${device.evidencePack} must be non-empty`);
+    }
+  }
 });
 
 test("other variants are held until model, hardware and version resolved", () => {

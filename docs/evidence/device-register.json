@@ -58,7 +58,7 @@
         "sources/manuals/FAR-2127/FURUNO_FAR2XX7_Operators_Guide.pdf"
       ],
       "manualRights": "RESTRICTED_REFERENCE_ONLY",
-      "evidencePack": null,
+      "evidencePack": "docs/evidence/FAR-2127.md",
       "evidenceStatus": "public-reference-hardware-unverified",
       "releaseApproval": "HOLD",
       "implementationStatus": "F1_PUBLIC_REFERENCE_PARTIAL",

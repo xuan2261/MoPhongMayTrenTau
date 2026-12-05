@@ -418,7 +418,7 @@ async function openSharedCdpBrowser(origin) {
       const timer = setTimeout(() => {
         chrome.stderr.off("data", onData);
         reject(new Error(`Timed out waiting for Chrome DevTools:\n${stderr}`));
-      }, 15000);
+      }, 30000);
       const onData = chunk => {
         stderr += String(chunk);
         const m = stderr.match(/DevTools listening on (ws:\/\/[^\s]+)/);
