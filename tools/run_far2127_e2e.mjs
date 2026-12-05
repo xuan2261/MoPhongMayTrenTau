@@ -4,7 +4,7 @@
  * Zero third-party dependencies; supports --tier=1|2|3|4|all, --list, --filter, --json, --self-test, --help.
  */
 import assert from "node:assert/strict";
-import {realpathSync} from "node:fs";
+import {existsSync, realpathSync} from "node:fs";
 import {readdir} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
@@ -581,11 +581,16 @@ export async function runSelfTest() {
         assert.equal(sanitized.KEEP, "1");
 
         // Regression: Vietnamese multi-byte UTF-8 path (44 chars <= 60, but 78 UTF-8 bytes > 60)
+        const expectedSafeTmp = existsSync("/tmp") ? "/tmp" : undefined;
         const vnTmp = "/tmp/teamwork_probe.ED9kT7/" + "ế".repeat(17);
         assert.equal(vnTmp.length, 44);
         assert.equal(Buffer.byteLength(vnTmp, "utf8"), 78);
         const vnSanitized = cdpMod.sanitizeChromeEnv({TMPDIR: vnTmp}, "linux");
-        assert.equal(vnSanitized.TMPDIR, "/tmp", "Multi-byte UTF-8 TMPDIR > 60 bytes must be sanitized to /tmp");
+        assert.equal(
+          vnSanitized.TMPDIR,
+          expectedSafeTmp,
+          `Multi-byte UTF-8 TMPDIR > 60 bytes must be sanitized to ${String(expectedSafeTmp)}`,
+        );
 
         // Exact 60-byte vs 61-byte boundary
         const exact60 = "/tmp/" + "b".repeat(55);
@@ -593,7 +598,7 @@ export async function runSelfTest() {
         assert.equal(Buffer.byteLength(exact60, "utf8"), 60);
         assert.equal(Buffer.byteLength(over61, "utf8"), 61);
         assert.equal(cdpMod.sanitizeChromeEnv({TMPDIR: exact60}, "linux").TMPDIR, exact60);
-        assert.equal(cdpMod.sanitizeChromeEnv({TMPDIR: over61}, "linux").TMPDIR, "/tmp");
+        assert.equal(cdpMod.sanitizeChromeEnv({TMPDIR: over61}, "linux").TMPDIR, expectedSafeTmp);
 
         const shortInput = {TMPDIR: "/tmp/short"};
         const shortSanitized = cdpMod.sanitizeChromeEnv(shortInput, "linux");
