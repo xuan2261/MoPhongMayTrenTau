@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-19",
+  "updatedAt": "2026-12-05",
   "purpose": "Identification and evidence gating; not an executable menu/state language",
   "devices": [
     {
@@ -37,7 +37,7 @@
         "sources/manuals/MDC-2060/KODEN_MDC2000_Quick_Reference_Rev00.pdf"
       ],
       "manualRights": "RESTRICTED_REFERENCE_ONLY; PERMISSION_REQUIRED_FOR_AI_PROCESSING",
-      "evidencePack": null,
+      "evidencePack": "docs/evidence/MDC-2060.md",
       "evidenceStatus": "public-reference-hardware-unverified",
       "releaseApproval": "HOLD",
       "implementationStatus": "F1_PUBLIC_REFERENCE_PARTIAL",

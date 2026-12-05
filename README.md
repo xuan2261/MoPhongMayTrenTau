@@ -2,6 +2,18 @@
 
 This workspace develops a **training-only** collection of marine-instrument UI simulators. The target is to reproduce the operation sequences of a specific hardware model/controller/firmware, **not** to provide navigation, depth measurement or real-ship decision support.
 
+## Classroom Pilot Kit — Bộ 3 Thiết Bị Chạy Phòng Máy 100% Offline (Không cần cài Node.js)
+
+Cả **3 thiết bị đã hoàn thiện** đều dùng chung lõi thế giới hàng hải 2D (`src/core/maritime-world.mjs`), xuất ra tệp `.html` đơn chạy offline (khóa cứng CSP `connect-src 'none'`, 0 phụ thuộc runtime) và đi kèm trình khởi chạy 1 chạm `.bat` (đặt chung 1 thư mục phẳng trên USB / `Downloads\` rồi nhấp đúp):
+
+| Thiết bị | Bản phát hành GitHub | Tệp chạy offline 1 chạm | Đường dẫn cục bộ (`npm start`) | Hồ sơ thẩm định & gỡ `HOLD` | Trạng thái quản trị |
+| --- | --- | --- | --- | --- | --- |
+| **FURUNO FCV-588** *(Máy đo sâu dò cá)* | [`v1.2.0-fcv588`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/v1.2.0-fcv588) | `FCV-588-Standalone.html` + `Chay-FCV588.bat` *(hoặc `.exe` Portable/Setup)* | `http://127.0.0.1:4173/` | [`docs/evidence/FCV-588.md`](docs/evidence/FCV-588.md) | `TRAINING ONLY` / `HOLD` |
+| **KODEN MDC-2060** *(Radar băng X 6 kW)* | [`mdc2060-v1.0.0-pre`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/mdc2060-v1.0.0-pre) *(Pre-release)* | `MDC-2060-Standalone.html` + `Chay-MDC2060.bat` + `SHA256SUMS` | `http://127.0.0.1:4173/mdc2060` | [`docs/evidence/MDC-2060.md`](docs/evidence/MDC-2060.md) | `TRAINING ONLY` / `HOLD` |
+| **FURUNO FAR-2127** *(Radar băng X 25 kW)* | [`far2127-v1.0.0-pre`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/far2127-v1.0.0-pre) *(Pre-release)* | `FAR-2127-Standalone.html` + `Chay-FAR2127.bat` + `SHA256SUMS` | `http://127.0.0.1:4173/far2127` | [`docs/evidence/FAR-2127.md`](docs/evidence/FAR-2127.md) | `TRAINING ONLY` / `HOLD` |
+
+> **Triển khai nhanh USB lớp học (Windows không cần Node.js):** Tải cặp `*-Standalone.html` và `Chay-*.bat` của từng máy vào **cùng một thư mục phẳng** (ví dụ `USB:\MoPhongMayTrenTau\`), sau đó nhấp đúp `Chay-FCV588.bat`, `Chay-MDC2060.bat` hoặc `Chay-FAR2127.bat` để mở ngay cửa sổ ứng dụng độc lập Edge/Chrome (`--app=`). Các thiết bị còn lại (`AIS R5`, `NS4000`, `KODEN J2000`) hiện giữ nguyên `NOT_STARTED / HOLD` trong [`docs/evidence/device-register.json`](docs/evidence/device-register.json) cho tới khi xác nhận phần cứng thật tại phòng máy.
+
 ## FURUNO FCV-588 Standalone Simulator — v1.2.0 Realistic Marine Scenarios (`v1.2.0-fcv588`)
 
 Sản phẩm mô phỏng độc lập **Máy Đo Sâu Dò Cá FURUNO FCV-588** đã hoàn thiện khép kín 100% (`65/65` tính năng theo ma trận kiểm chứng, `0 NOT_IMPLEMENTED`, profile `F1-public-reference-24`), tích hợp **Bộ tạo giả dữ liệu biển thực tế (06 kịch bản tình huống biển + tùy chỉnh trực tiếp độ sâu/cá/sóng/địa chất đáy/tốc độ/nhiệt độ)**, hỗ trợ **3 định dạng chạy độc lập 100% offline** (tải trực tiếp tại [GitHub Releases `v1.2.0-fcv588`](https://github.com/xuan2261/MoPhongMayTrenTau/releases/tag/v1.2.0-fcv588) hoặc tự đóng gói cục bộ):
@@ -15,7 +27,7 @@ Sản phẩm mô phỏng độc lập **Máy Đo Sâu Dò Cá FURUNO FCV-588** �
 ### Chạy nhanh & Đóng gói trên máy cục bộ
 
 - **Windows (nhấp đúp 1 chạm):**
-  - `Chay-FCV588.bat` — Tự mở cửa sổ ứng dụng FCV-588 độc lập (hỗ trợ cả đường dẫn chứa dấu cách, tự biên dịch `dist\FCV-588-Standalone.html` nếu chưa có).
+  - `Chay-FCV588.bat` — Ưu tiên mở `FCV-588-Standalone.html` đặt cùng thư mục (không cần Node.js), hỗ trợ đường dẫn có dấu cách/`%`/`#`, hoặc tự biên dịch `dist\FCV-588-Standalone.html` trong kho mã nguồn.
   - `DongGoi-BoCai-FCV588.bat` — Tự đóng gói trọn bộ `FCV-588-Standalone.html` + `FCV-588-Portable-1.2.0-win-x64.exe` + `FCV-588-Setup-1.2.0-win-x64.exe`.
 - **Dòng lệnh đa nền tảng (Node.js 22+):**
   ```bash
@@ -40,10 +52,10 @@ Mô phỏng độc lập **Radar hàng hải KODEN MDC-2060** (màn hình dọc 
 
 ### Chạy nhanh & Kiểm thử cục bộ
 
-- **Windows (nhấp đúp 1 chạm):** `Chay-MDC2060.bat` — Tự biên dịch `dist\MDC-2060-Standalone.html` nếu chưa có và mở cửa sổ ứng dụng độc lập (dự phòng máy chủ cục bộ `http://127.0.0.1:4173/mdc2060`).
+- **Windows (nhấp đúp 1 chạm):** `Chay-MDC2060.bat` — Ưu tiên mở `MDC-2060-Standalone.html` đặt cùng thư mục (không cần Node.js khi tải từ GitHub Pre-release), hoặc tự biên dịch `dist\MDC-2060-Standalone.html` trong kho mã nguồn (dự phòng máy chủ cục bộ `http://127.0.0.1:4173/mdc2060`).
 - **Dòng lệnh đa nền tảng (Node.js 22+):**
   ```bash
-  npm run build:standalone:mdc2060   # Xuất dist/MDC-2060-Standalone.html (~970 KB, 30 mô-đun ESM, CSP connect-src 'none')
+  npm run build:standalone:mdc2060   # Xuất dist/MDC-2060-Standalone.html (~1.0 MB, 30 mô-đun ESM, CSP connect-src 'none')
   npm start                          # Mở giao diện huấn luyện tại http://127.0.0.1:4173/mdc2060
   npm run test:e2e:mdc2060           # Chạy trọn bộ 278 bài kiểm thử hộp đen E2E (Tiers 1–4, gồm Headless Chrome CDP)
   ```
@@ -51,11 +63,11 @@ Mô phỏng độc lập **Radar hàng hải KODEN MDC-2060** (màn hình dọc 
 ### Khả năng mô phỏng nổi bật
 
 - **Mặt máy `MRD-104` (`480×640`) & Anten `RB717A`:** 18 thang đo `0.0625–64 NM`, 4 chế độ hướng (`H-UP`, `N-UP`, `C-UP`, `W-UP`), chế độ chuyển động (`RM`/`TM`), bố cục `PPI` / `PPI/PPI` / `PPI/NAV`, đếm ngược nung magnetron 120 giây chuẩn kèm tùy chọn giảng viên `Fast Preheat 5s` và `Skip Preheat`.
-- **Tín hiệu radar, khử nhiễu & đo đạc:** Xử lý tín hiệu cực (`GAIN`/`STC`/`FTC`/`IR`/`EXP`), bóng khuất địa hình, 4 bảng màu gốc; đo phương vị và cự ly qua `EBL1/2`, `VRM1/2`, đường chỉ số song song `PI`, đo 2 điểm và `HL OFF`.
+- **Tín hiệu radar, khử nhiễu & đo đạc:** Xử lý tín hiệu cực `360×160` (`GAIN`/`STC`/`FTC`/`IR`/`EXP`), bóng khuất địa hình, 4 bảng màu gốc; đo phương vị và cự ly qua `EBL1/2`, `VRM1/2`, đường chỉ số song song `PI`, đo 2 điểm và `HL OFF`.
 - **Mục tiêu `ATA` / `AIS` & vùng cảnh giới:** Theo dõi `ATA` tối đa 50 mục tiêu (`CPA`/`TCPA`, bản tin `$RATTM`), lớp phủ `AIS` tối đa 100 mục tiêu và `Guard Zone` (`IN`/`OUT`).
-- **Liên thông cầu tàu & giảng dạy D15:** Đồng bộ thời gian thực với `FURUNO FCV-588`, chuyển đổi `EN/VI` trên màn hình LCD, bảng giảng viên D15 5 tab tiếng Việt (3 kịch bản, 7 bài học chấm điểm tất định `MDC2060-LEARN-01..07` và phát lại `Replay` tất định).
+- **Liên thông cầu tàu & giảng dạy D15:** Đồng bộ thời gian thực với `FURUNO FCV-588` & `FURUNO FAR-2127`, chuyển đổi `EN/VI` trên màn hình LCD, bảng giảng viên D15 5 tab tiếng Việt (3 kịch bản, 7 bài học chấm điểm tất định `MDC2060-LEARN-01..07` và phát lại `Replay` tất định).
 
-> **Lưu ý an toàn & trung thực bắt buộc:** Bản mô phỏng chỉ dùng cho huấn luyện (`PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`, `releaseApproval: HOLD`, chưa xác thực phần cứng/firmware thực tế), không chứa tài liệu/nhị phân OEM và tuyệt đối không dùng cho hàng hải thực tế.
+> **Lưu ý an toàn & trung thực bắt buộc:** Bản mô phỏng chỉ dùng cho huấn luyện (`PUBLIC REFERENCE / NOT HARDWARE VALIDATED / TRAINING ONLY`, `releaseApproval: HOLD`, chưa xác thực phần cứng/firmware thực tế), không chứa tài liệu/nhị phân OEM và tuyệt đối không dùng cho hàng hải thực tế. Xem hồ sơ thẩm định và checklist gỡ `HOLD` tại [`docs/evidence/MDC-2060.md`](docs/evidence/MDC-2060.md).
 
 ## FURUNO FAR-2127 Marine Radar Simulator — Public Reference (MU-201CR / RPU-013 / RTR-079 / RCU-014 & RCU-015)
 

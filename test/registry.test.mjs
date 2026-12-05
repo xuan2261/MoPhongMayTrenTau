@@ -34,7 +34,7 @@ test("model and evidence registration cannot drift silently", async () => {
   assert.equal(mdcEvidence.profileId, MDC2060_ADAPTER.id);
   assert.equal(mdcEvidence.controllerVariant, "mrd-104-integrated-panel");
   assert.equal(mdcEvidence.manualRevision, null);
-  assert.equal(mdcEvidence.evidencePack, null);
+  assert.equal(mdcEvidence.evidencePack, "docs/evidence/MDC-2060.md");
   assert.match(mdcEvidence.manualRights, /RESTRICTED_REFERENCE_ONLY/);
   assert.match(mdcEvidence.manualRights, /PERMISSION_REQUIRED_FOR_AI_PROCESSING/);
 
